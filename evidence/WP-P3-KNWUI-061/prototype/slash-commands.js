@@ -2,6 +2,8 @@ import { Extension } from '@tiptap/core';
 import { PluginKey } from '@tiptap/pm/state';
 import Suggestion, { exitSuggestion } from '@tiptap/suggestion';
 
+import { insertArticleTable } from './article-table';
+
 const key = new PluginKey('articleSlash');
 const commands = [
   { label: '見出し2', keywords: 'h2 みだし2', apply: (chain) => chain.setHeading({ level: 2 }) },
@@ -17,6 +19,12 @@ const commands = [
     apply: (chain) => chain.toggleBulletList(),
   },
   { label: 'コードブロック', keywords: 'こーど code', apply: (chain) => chain.setCodeBlock() },
+  {
+    label: '表',
+    keywords: 'ひょう table',
+    topLevel: true,
+    apply: (chain) => chain.command(insertArticleTable),
+  },
 ];
 
 export function deferToIME(view, event) {
@@ -129,14 +137,17 @@ export const slashCommands = Extension.create({
             editor.isFocused &&
             start.parent.type.name === 'paragraph' &&
             start.parentOffset === 0 &&
+            !['tableHeader', 'tableCell'].includes(start.node(-1).type.name) &&
             !marks.some((mark) => mark.type.name === 'code' || mark.type.name === 'link') &&
             !state.doc.rangeHasMark(range.from, range.to, state.schema.marks.code) &&
             !state.doc.rangeHasMark(range.from, range.to, state.schema.marks.link)
           );
         },
-        items: ({ query }) =>
-          commands.filter((item) =>
-            (item.label + ' ' + item.keywords).includes(query.toLowerCase()),
+        items: ({ query, editor }) =>
+          commands.filter(
+            (item) =>
+              (!item.topLevel || editor.state.selection.$from.depth === 1) &&
+              (item.label + ' ' + item.keywords).includes(query.toLowerCase()),
           ),
         command: ({ editor, range, props: item }) => {
           if (!editor.view.hasFocus() || editor.view.composing) return;

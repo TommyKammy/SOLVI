@@ -248,7 +248,7 @@ export default function Page() {
                 HTMLソース
               </button>
             </div>
-            <p id="slash-hint">段落の先頭で / を入力すると、見出しや手順を選べます。</p>
+            <p id="slash-hint">段落の先頭で / を入力すると、見出し・手順・表などを選べます。</p>
             <EditorContent editor={editor} />
           </section>
           {source !== null && (

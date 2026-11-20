@@ -196,7 +196,7 @@ try {
         async ({ page, evidence, apply, openSource, sourceField, button, snapshot, status }) => {
           await apply(source);
           for (const [input, reason] of [
-            ['<table></table>', '未対応の要素'],
+            ['<figure></figure>', '未対応の要素'],
             ['<p class="test">本文</p>', '未対応の属性'],
             ['<p><a href="mailto:test@example.org">連絡</a></p>', 'HTTPS'],
             ['<p><a href="', '構文'],
@@ -366,7 +366,7 @@ try {
             for (const mode of ['visual', 'source']) {
               if (mode === 'source') {
                 await button('HTMLソース').click();
-                await sourceField.fill('<table></table>');
+                await sourceField.fill('<figure></figure>');
                 await button('適用').click();
                 assert.ok(await sourceField.evaluate((e) => document.activeElement === e));
               }
@@ -418,4 +418,4 @@ try {
   await write('results.json', results);
 }
 console.log(results.map((r) => r.engine + ' ' + r.id + ' ' + r.result).join('\n'));
-if (results.length !== 22 || results.some((r) => r.result !== 'PASS')) process.exitCode = 1;
+if (results.length !== 26 || results.some((r) => r.result !== 'PASS')) process.exitCode = 1;

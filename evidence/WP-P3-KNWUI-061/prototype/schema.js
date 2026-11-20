@@ -1,4 +1,5 @@
 import { getSchema } from '@tiptap/core';
+import { articleTableNodes } from './article-table';
 import StarterKit from '@tiptap/starter-kit';
 
 export function allowedURL(href) {
@@ -6,6 +7,7 @@ export function allowedURL(href) {
   return URL.canParse(href) && new URL(href).protocol === 'https:';
 }
 export const extensions = [
+  ...articleTableNodes,
   StarterKit.configure({
     heading: { levels: [2, 3] },
     blockquote: false,
@@ -59,6 +61,11 @@ export function validateDoc(doc) {
     attributes(n.attrs ?? {}, Object.hasOwn(nodeAttrs, n.type) ? nodeAttrs[n.type] : {});
     if (n.type === 'heading' && ![2, 3].includes(n.attrs?.level))
       throw Error('見出しの階層が不正です');
+    if (n.type === 'table') {
+      const width = n.content?.[0]?.content?.length;
+      if (!width || !n.content.every((row) => row.content?.length === width))
+        throw Error('表の各行は同じ列数にしてください');
+    }
     for (const m of n.marks ?? []) {
       fields(m, ['type', 'attrs']);
       if (!Object.hasOwn(schema.marks, m.type)) throw Error('未対応の書式です');

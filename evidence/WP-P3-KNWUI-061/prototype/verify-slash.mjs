@@ -53,10 +53,7 @@ export async function verifySlash(run, { url, engine, out }) {
     const options = menu(page).getByRole('option');
     await options.last().waitFor();
     await menu(page).getByRole('option', { name: 'コードブロック' }).waitFor();
-    assert.deepEqual(
-      await options.allTextContents(),
-      cases.map((c) => c.label),
-    );
+    assert.deepEqual(await options.allTextContents(), [...cases.map((c) => c.label), '表']);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowUp');
@@ -149,6 +146,122 @@ export async function verifySlash(run, { url, engine, out }) {
       await t.page.reload();
       await t.ready();
       await t.snapshot(label + ' 再読込', doc, html);
+    }
+  });
+  await run('T1', async (t) => {
+    const { page } = t;
+    await t.apply('<p>前文</p><p>後文</p>');
+    const suffix = editor(page).locator('p').last();
+    await suffix.click();
+    await suffix.evaluate((el) => getSelection().collapse(el.firstChild, 0));
+    await page.keyboard.type('/table');
+    await menu(page).getByRole('option', { name: '表', exact: true }).waitFor();
+    await page.keyboard.press('Enter');
+    await menu(page).waitFor({ state: 'detached' });
+    await page.keyboard.insertText('項目');
+    const cells = editor(page).locator('td');
+    await cells.first().click();
+    await page.keyboard.insertText('点検');
+    const prefix =
+      '<p>前文</p><table><tbody><tr><th scope="col"><p>項目</p></th><th scope="col"><p>列2</p></th></tr>';
+    const suffixHTML = '</tbody></table><p>後文</p>';
+    const blank = '<td><p></p></td>';
+    const initial =
+      prefix +
+      '<tr><td><p>点検</p></td>' +
+      blank +
+      '</tr><tr>' +
+      blank.repeat(2) +
+      '</tr>' +
+      suffixHTML;
+    assert.equal(await t.openSource(), initial);
+    const intended = initial.replace(blank, '<td><p><strong>完了</strong></p></td>');
+    await t.apply(
+      intended
+        .replace('<tbody>', '')
+        .replace('</tbody>', '')
+        .replace('<td><p>点検</p></td>', '<td>点検</td>'),
+    );
+    const para = (text, marks) =>
+      text
+        ? { type: 'paragraph', content: [{ type: 'text', text, ...(marks ? { marks } : {}) }] }
+        : { type: 'paragraph' };
+    const row = (type, paragraphs) => ({
+      type: 'tableRow',
+      content: paragraphs.map((p) => ({ type, content: [p] })),
+    });
+    const doc = {
+      type: 'doc',
+      content: [
+        para('前文'),
+        {
+          type: 'table',
+          content: [
+            row('tableHeader', [para('項目'), para('列2')]),
+            row('tableCell', [para('点検'), para('完了', [{ type: 'bold' }])]),
+            row('tableCell', [para(), para()]),
+          ],
+        },
+        para('後文'),
+      ],
+    };
+    for (let cycle = 1; cycle <= 3; cycle++) {
+      assert.equal(await t.openSource(), intended);
+      await t.apply(intended);
+      await t.snapshot('表の往復' + cycle, doc, intended);
+    }
+    await t.save();
+    await page.reload();
+    await t.ready();
+    await t.snapshot('表の保存・再読込', doc, intended);
+    for (const width of [1440, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+      const violations = await page.evaluate(async () =>
+        (await axe.run(document)).violations.map((v) => ({ id: v.id, impact: v.impact })),
+      );
+      const screenshot = engine + '-' + width + '-table.png';
+      await page.screenshot({ path: path.join(out, screenshot), fullPage: true });
+      t.evidence.observations.push({ width, violations, screenshot });
+      assert.deepEqual(violations, []);
+    }
+    await fresh(t, url);
+    await choose(t, '表', '表');
+    assert.equal(await editor(page).locator('table').count(), 1);
+  });
+  await run('T2', async (t) => {
+    const valid = '<table><tbody><tr><td><p>一</p></td><td><p>二</p></td></tr></tbody></table>';
+    await t.apply(valid);
+    const doc = await t.getDoc();
+    for (const [input, reason] of [
+      [valid.replace('</tbody>', '<tr><td>三</td></tr></tbody>'), '列数'],
+      [valid.replace('<td>', '<td colspan="2">'), '未対応の属性'],
+    ]) {
+      await t.openSource();
+      await t.sourceField.fill(input);
+      await t.button('適用').click();
+      const error = await t.page.locator('form [role=alert]').innerText();
+      assert.ok(error.includes(reason));
+      assert.equal(await t.sourceField.inputValue(), input);
+      await t.snapshot('拒否後', doc, valid);
+      t.evidence.observations.push({ input, error });
+      await t.apply(valid);
+    }
+    for (const kind of ['ragged', 'colspan']) {
+      const invalid = structuredClone(doc);
+      const row = invalid.content[0].content[0];
+      if (kind === 'ragged')
+        invalid.content[0].content.push({ ...row, content: row.content.slice(1) });
+      else row.content[0].attrs = { colspan: 2 };
+      const response = await t.page.request.post(url + '/api/validate', { data: invalid });
+      const body = await response.json();
+      t.evidence.observations.push({ kind, status: response.status(), body });
+      assert.equal(response.status(), 422);
+      assert.ok(body.error);
     }
   });
   await run('S4', async (t) => {
