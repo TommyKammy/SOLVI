@@ -1,0 +1,280 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { EditorContent, useEditor } from '@tiptap/react';
+import { DOMSerializer, Slice } from '@tiptap/pm/model';
+import { extensions, schema, validateDoc } from '../schema';
+import { importHTML } from '../html';
+
+const para = (text) =>
+  text ? { type: 'paragraph', content: [{ type: 'text', text }] } : { type: 'paragraph' };
+const blank = { type: 'doc', content: [para()] };
+const template = {
+  type: 'doc',
+  content: ['対象者', '手順', '完了確認'].flatMap((text) => [
+    { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text }] },
+    para(),
+  ]),
+};
+function Preview({ doc }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current.replaceChildren(
+      DOMSerializer.fromSchema(schema).serializeFragment(schema.nodeFromJSON(doc).content),
+    );
+  }, [doc]);
+  return <article ref={ref} aria-label="公開プレビュー" />;
+}
+export default function Page() {
+  const [doc, setDoc] = useState(blank),
+    [saved, setSaved] = useState(null);
+  const [source, setSource] = useState(null),
+    [error, setError] = useState(''),
+    [pending, setPending] = useState(false);
+  const [saves, setSaves] = useState(0),
+    [reviews, setReviews] = useState(0);
+  const [ready, setReady] = useState(false);
+  const composing = useRef(false),
+    busy = useRef(false),
+    key = useRef(null),
+    sourceField = useRef(null);
+  const editor = useEditor({
+    extensions,
+    immediatelyRender: false,
+    content: blank,
+    editorProps: {
+      attributes: { role: 'textbox', 'aria-label': '記事本文', 'aria-multiline': 'true' },
+      handleDOMEvents: {
+        drop: (_view, event) => {
+          event.preventDefault();
+          return true;
+        },
+        paste: (view, event) => {
+          event.preventDefault();
+          try {
+            const html = event.clipboardData.getData('text/html');
+            if (html)
+              view.dispatch(
+                view.state.tr.replaceSelection(
+                  Slice.maxOpen(view.state.schema.nodeFromJSON(importHTML(html)).content),
+                ),
+              );
+            else view.dispatch(view.state.tr.insertText(event.clipboardData.getData('text/plain')));
+            setError('');
+          } catch (e) {
+            setError(e.message);
+          }
+          return true;
+        },
+      },
+    },
+    onUpdate: ({ editor }) => setDoc(editor.getJSON()),
+  });
+  function reset(id, body, record = null) {
+    const normalized = validateDoc(body);
+    key.current = 'solvi-spike-' + id;
+    editor.commands.setContent(normalized, { errorOnInvalidContent: true });
+    setDoc(normalized);
+    setSaved(JSON.stringify(normalized));
+    setSaves(record?.saves ?? 0);
+    setReviews(0);
+    setSource(null);
+    setError('');
+  }
+  useEffect(() => {
+    if (!editor) return;
+    const url = new URL(location.href);
+    const id = url.searchParams.get('draft') ?? crypto.randomUUID();
+    url.searchParams.set('draft', id);
+    history.replaceState(null, '', url);
+    try {
+      const record = JSON.parse(localStorage.getItem('solvi-spike-' + id) ?? 'null');
+      const seed = url.searchParams.get('seed');
+      const initial =
+        seed === 'template'
+          ? template
+          : seed === 'legacy'
+            ? { type: 'doc', content: [para('入力値は <設定値>')] }
+            : blank;
+      reset(id, record?.doc ?? initial, record);
+      setReady(true);
+    } catch {
+      setError('下書きの読込に失敗しました');
+    }
+  }, [editor]);
+  function create(seed) {
+    const url = new URL(location.href);
+    url.searchParams.set('draft', crypto.randomUUID());
+    url.searchParams.set('seed', seed);
+    location.assign(url); // Each draft gets a fresh editor and undo history.
+  }
+  function apply() {
+    if (composing.current || busy.current) return;
+    try {
+      const next = importHTML(source);
+      editor.commands.setContent(next, { errorOnInvalidContent: true });
+      setSource(null);
+      setError('');
+    } catch (e) {
+      setError(e.message);
+      sourceField.current?.focus();
+    }
+  }
+  async function save(e) {
+    e.preventDefault();
+    if (source !== null || composing.current || busy.current || !ready) return;
+    busy.current = true;
+    setPending(true);
+    editor.setEditable(false);
+    try {
+      const response = await fetch('/api/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editor.getJSON()),
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error);
+      localStorage.setItem(key.current, JSON.stringify({ doc: result.doc, saves: saves + 1 }));
+      setSaved(JSON.stringify(result.doc));
+      setSaves(saves + 1);
+      setError('');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      busy.current = false;
+      setPending(false);
+      editor.setEditable(true);
+    }
+  }
+  const dirty = JSON.stringify(doc) !== saved;
+  const blocked = !ready || pending;
+  return (
+    <>
+      <h1>記事の下書き</h1>
+      <form
+        onSubmit={save}
+        onCompositionStart={() => {
+          composing.current = true;
+        }}
+        onCompositionEnd={() => {
+          composing.current = false;
+        }}
+      >
+        <fieldset disabled={blocked}>
+          <legend>記事編集</legend>
+          <div className="actions">
+            <button
+              type="button"
+              disabled={source !== null || dirty || saves === 0}
+              onClick={() => create('template')}
+            >
+              手順テンプレートから新規作成
+            </button>
+            <button
+              type="button"
+              disabled={source !== null || dirty || saves === 0}
+              onClick={() => create('legacy')}
+            >
+              旧本文から新規作成
+            </button>
+          </div>
+          <section hidden={source !== null}>
+            <h2>ビジュアル編集</h2>
+            <div className="actions">
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+              >
+                見出し2
+              </button>
+              <button
+                type="button"
+                onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              >
+                番号付き手順
+              </button>
+              <button type="button" onClick={() => editor.chain().focus().toggleBold().run()}>
+                太字
+              </button>
+              <button type="button" onClick={() => editor.chain().focus().undo().run()}>
+                元に戻す
+              </button>
+              <button type="button" onClick={() => editor.chain().focus().redo().run()}>
+                やり直す
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!composing.current) {
+                    setSource(editor.getHTML());
+                    setError('');
+                  }
+                }}
+              >
+                HTMLソース
+              </button>
+            </div>
+            <EditorContent editor={editor} />
+          </section>
+          {source !== null && (
+            <section>
+              <label htmlFor="source">HTMLソース</label>
+              <textarea
+                ref={sourceField}
+                id="source"
+                value={source}
+                aria-describedby={error ? 'error' : undefined}
+                onChange={(e) => {
+                  setSource(e.target.value);
+                  setError('');
+                }}
+              />
+              <div className="actions">
+                <button type="button" onClick={apply}>
+                  適用
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!composing.current) {
+                      setSource(null);
+                      setError('');
+                    }
+                  }}
+                >
+                  取消
+                </button>
+              </div>
+            </section>
+          )}
+          {error && (
+            <p role="alert" id="error">
+              {error}
+            </p>
+          )}
+          <div className="actions">
+            <button disabled={source !== null} type="submit">
+              下書きを保存
+            </button>
+            <button
+              type="button"
+              disabled={source !== null || dirty || saves === 0}
+              onClick={() => setReviews(reviews + 1)}
+            >
+              レビューを試す
+            </button>
+          </div>
+        </fieldset>
+      </form>
+      <p role="status">
+        {source !== null ? 'ソース編集中' : dirty ? '未保存' : saves ? '保存済み' : '新規下書き'} ·
+        保存 {saves} 回 · レビュー {reviews} 回
+      </p>
+      <h2>公開プレビュー</h2>
+      <Preview doc={doc} />
+      <details>
+        <summary>検証用の文書データ</summary>
+        <pre id="document-json">{JSON.stringify(doc, null, 2)}</pre>
+      </details>
+    </>
+  );
+}
