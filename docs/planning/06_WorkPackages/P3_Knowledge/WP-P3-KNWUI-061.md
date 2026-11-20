@@ -5,7 +5,7 @@ title: "Tiptap 3による記事編集の採用検証"
 category: "06_WorkPackages"
 type: "work-package"
 status: "baseline"
-version: "0.4.0"
+version: "0.5.0"
 created: "2026-11-20"
 updated: "2026-11-20"
 owner: "SOLVI Product Team"
@@ -165,3 +165,10 @@ Migrationなし。試作を停止して隔離作業領域を破棄できる。�
 - 試作ディレクトリで `npm ci --workspaces=false --ignore-scripts --no-audit`、`NEXT_TELEMETRY_DISABLED=1 npm run build`、`CHROME_CHANNEL=chrome npm run verify -- ../20261120-0958`。S1〜S4、H1〜H6、U1が両ブラウザで合格（計22件）。ルートで `npm run check:all` を検査。
 - 新規依存1件、既存依存の版・integrity変更0件。`npm audit --json --workspaces=false` は既存Next.js／PostCSSの指摘で終了コード1。外部コマンド実行や製品APIへの接続はない。
 - I5は実機3環境×各3回とも未実施。既存I1〜I4と人間レビューも保留。[HTML往復・実機確認票・画面](../../../../evidence/WP-P3-KNWUI-061/20261120-0958/README.md)
+
+### macOS Safariの実機確認準備（2026-11-20）
+
+試作 `501511a` に、I1〜I5を各3回実施する [Safariの記録票](http://127.0.0.1:36161/ime) を用意。試行専用下書き、開始位置、I4前後半、本文・表示・操作回数のスナップショット、観察メモ・録画参照・手動判定、全15枠のJSON書き出しに対応する。初期文書の読込みをUndo履歴から除外した。[操作手順・実行環境・記録の保存先](../../../../evidence/WP-P3-KNWUI-061/20261120-1041/README.md)
+
+- 試作ディレクトリで `NEXT_TELEMETRY_DISABLED=1 npm run build`、`node verify-ime-sheet.mjs`。隔離したWebKitセッションで全5開始状態と記録の保存・再読込・書き出しを確認。既存の `CHROME_CHANNEL=chrome npm run verify -- <一時出力先>` で両エンジンを検証。
+- 実機操作は未実施（このMac 0/15）。本準備は候補ウインドウの挙動・採否のEvidenceに算入しない。人間のセキュリティレビュー待ち。新規依存・Migrationなし。記録は試作の同一オリジンのlocalStorageと手動書き出しに限定する。

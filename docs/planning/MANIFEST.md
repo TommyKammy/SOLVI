@@ -5,7 +5,7 @@ title: "SOLVI Vault Manifest"
 category: "ROOT"
 type: "manifest"
 status: "accepted"
-version: "0.15.24"
+version: "0.15.25"
 created: "2026-07-27"
 updated: "2026-11-20"
 owner: "SOLVI Product Team"
@@ -41,7 +41,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | Markdown | 339 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,447,009 bytes |
+| 合計サイズ | 8,448,172 bytes |
 
 ## ファイル一覧
 
@@ -239,7 +239,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNW-001.md` | 2741 | `f001d2c24099e5178b4220ccc516568ca35531cff896bf6094dbda64c2881942` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-059.md` | 9688 | `125c2f1c7d1b18f318ed6bbe2159807b08382ceaee5f75c52a967e133d57e238` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-060.md` | 8377 | `68bb6fcc1a02503d5bf5257c313058cf798c0b2adf8dcac4b6b79eb585cee477` |
-| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-061.md` | 21944 | `0c2747e8f2dc3f12b75167ebd7e810310945e4ef749e299566b49c341685a818` |
+| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-061.md` | 23107 | `07de4f17a3879c96c9883b6bf274525091bdf7210e6c7730940b839a1151e35c` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-LINK-003.md` | 2680 | `698b45699928c6ecd0bbc51cc653d82aa09564026cad7c70afd05e2035ed9557` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-MIG-005.md` | 2735 | `82bac58cf9fec6cff161fddb40115ff3b48970598ba1880b3549742dd87af921` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-SRCH-002.md` | 2711 | `a41a8720219a21b2c186a909828ced566eeff724216f32697d2c4009709b15ef` |
