@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
+import { verifySlash } from './verify-slash.mjs';
 import { source, canonical, expected } from './fixtures.mjs';
 
 const out = path.resolve(process.argv[2] ?? '../latest');
@@ -330,6 +331,7 @@ try {
           fromOriginal,
         });
       });
+      await verifySlash(run, { url, engine, out });
       await run('U1', async ({ page, button, sourceField, evidence, status }) => {
         async function tabTo(locator) {
           for (let i = 0; i < 28; i++) {
@@ -416,4 +418,4 @@ try {
   await write('results.json', results);
 }
 console.log(results.map((r) => r.engine + ' ' + r.id + ' ' + r.result).join('\n'));
-if (results.length !== 14 || results.some((r) => r.result !== 'PASS')) process.exitCode = 1;
+if (results.length !== 22 || results.some((r) => r.result !== 'PASS')) process.exitCode = 1;

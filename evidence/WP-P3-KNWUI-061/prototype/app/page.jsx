@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { DOMSerializer, Slice } from '@tiptap/pm/model';
 import { extensions, schema, validateDoc } from '../schema';
+import { slashCommands, deferToIME } from '../slash-commands';
 import { importHTML } from '../html';
 
 const para = (text) =>
@@ -38,12 +39,19 @@ export default function Page() {
     key = useRef(null),
     sourceField = useRef(null);
   const editor = useEditor({
-    extensions,
+    extensions: [...extensions, slashCommands],
     immediatelyRender: false,
     content: blank,
     editorProps: {
-      attributes: { role: 'textbox', 'aria-label': '記事本文', 'aria-multiline': 'true' },
+      attributes: {
+        role: 'textbox',
+        'aria-label': '記事本文',
+        'aria-multiline': 'true',
+        'aria-describedby': 'slash-hint',
+      },
       handleDOMEvents: {
+        // Leave the native candidate window in charge of its navigation and confirming Enter.
+        keydown: deferToIME,
         drop: (_view, event) => {
           event.preventDefault();
           return true;
@@ -213,6 +221,7 @@ export default function Page() {
                 HTMLソース
               </button>
             </div>
+            <p id="slash-hint">段落の先頭で / を入力すると、見出しや手順を選べます。</p>
             <EditorContent editor={editor} />
           </section>
           {source !== null && (

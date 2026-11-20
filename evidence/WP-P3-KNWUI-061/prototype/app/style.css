@@ -56,3 +56,27 @@ pre {
   outline: 3px solid Highlight;
   outline-offset: 2px;
 }
+
+.slash-menu {
+  z-index: 10;
+  max-width: calc(100vw - 1rem);
+  min-width: 10rem;
+  padding: 0.25rem;
+  border: 1px solid GrayText;
+  border-radius: 0.4rem;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 0.25rem 1rem #0002;
+}
+.slash-menu [role='option'] {
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+.slash-menu [aria-selected='true'] {
+  background: Highlight;
+  color: HighlightText;
+}
+.slash-menu [role='option']:hover {
+  outline: 1px solid GrayText;
+}
