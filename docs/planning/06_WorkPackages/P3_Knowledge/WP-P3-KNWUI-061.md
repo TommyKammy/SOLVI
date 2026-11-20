@@ -1,0 +1,148 @@
+---
+project: "SOLVI"
+doc_id: "WP-P3-KNWUI-061"
+title: "Tiptap 3による記事編集の採用検証"
+category: "06_WorkPackages"
+type: "work-package"
+status: "baseline"
+version: "0.3.0"
+created: "2026-11-20"
+updated: "2026-11-20"
+owner: "SOLVI Product Team"
+tags: ["knowledge", "editor", "ime", "accessibility", "security"]
+source_of_truth: true
+implementation_status: "in-progress"
+phase: "P3"
+workstream: "KNWUI"
+risk: "high"
+story_points: 5
+requirement_ids: ["FR-KNW-001", "NFR-UX-002", "NFR-UX-003", "NFR-SEC-005"]
+depends_on: []
+---
+
+# WP-P3-KNWUI-061 Tiptap 3による記事編集の採用検証
+
+## 1. Purpose
+
+担当者が日本語で書いた手順書をビジュアル・HTMLのどちらから編集しても、意図した内容を保存・再表示できるかを隔離試作で判定する。成果は実測結果と採否の勧告であり、製品への導入判断は [[ADR-0030_Knowledge_Rich_Text_Editing]] のレビューで行う。
+
+| Phase | Workstream | Risk | Story Points | Suggested Owner | Parallelizable | Gate |
+|---|---|---|---:|---|---|---|
+| P3 | KNWUI | high（依存追加・HTML入力） | 5 | Web担当・記事執筆担当・Security Reviewer | No | Gate 3の検討材料 |
+
+## 2. Requirement IDs
+
+FR-KNW-001（下書き・版）、NFR-UX-002（キーボードと支援技術）、NFR-UX-003（日本語優先）、NFR-SEC-005（入力検証）。段階1はこれらの要件に対する選定検証を担う。
+
+## 3. Dependencies
+
+先行WPへの依存なし。既存画面の操作基準は [[WP-P3-KNWUI-060]] §7 を参照する。独立したフォームとローカルの保存先で試すため、同WPの完了承認は不要。2026-11-20に本WPをbaseline化した。依存追加は以下の事前承認を経て行う（AGENTS.md §1.13）。製品での採用は試作結果を受けてADRで判断する。
+
+### 3.1 隔離試作の依存追加申請（隔離試作に限り承認済み）
+
+**承認範囲**は、Aの編集エンジン4件とBのHTML解析補助1件を§4の隔離試作に追加すること。固定版は2026-11-20に確認した。試作用のpackage.jsonに完全一致の版を記載し、推移依存とintegrityを専用package-lock.jsonに固定した。製品側の依存追加は後続WPの判断とする。
+
+| 区分・直接依存（固定版） | 用途・対応する受入基準 | ライセンス・保守の根拠 | 代替案と選定理由 |
+|---|---|---|---|
+| A · `@tiptap/core@3.34.0` | 拡張から共通スキーマを組み立て、編集時と保存前に同じ文書構造を検証する（H1・H4）。React連携もこの版をpeer指定する | MIT。Tiptap公式が11月13日に公開。[npmメタデータ](https://registry.npmjs.org/@tiptap%2fcore/3.34.0) | ProseMirrorを直接組み合わせる方法では、拡張とReact側の接続を試作側で保守する必要がある |
+| A · `@tiptap/pm@3.34.0` | 選択・トランザクション・履歴を扱うProseMirror群の公式窓口。coreとreactがこの版をpeer指定する（I1〜I4、H1） | MIT。Tiptap公式が11月13日に公開。[npmメタデータ](https://registry.npmjs.org/@tiptap%2fpm/3.34.0) | ProseMirror各パッケージの個別追加はTiptapのpeer要求を満たす代替にならず、二重解決時の版整合も必要になる |
+| A · `@tiptap/react@3.34.0` | 既存と同じReact上で `useEditor` と `EditorContent` を使い、IME中の再描画とモード切替を試す（I1〜I4） | MIT。11月13日公開。React・React DOM 19をpeer範囲に含む。[npmメタデータ](https://registry.npmjs.org/@tiptap%2freact/3.34.0) | コアをReactから手動で初期化・破棄する方法では、独自の接続処理がフォーカスや再描画の試験結果に影響する |
+| A · `@tiptap/starter-kit@3.34.0` | 段落、見出し、リスト、リンク、コード、Undo/Redoを提供する（I3、H1〜H3）。見出しは2・3に限定し、引用・水平線・打消線・下線など試験仕様外の表現は無効化する | MIT。11月13日公開。v3にはLinkとUndo/Redoを含む。[パッケージ](https://registry.npmjs.org/@tiptap%2fstarter-kit/3.34.0) · [公式の同梱一覧](https://tiptap.dev/docs/editor/extensions/functionality/starterkit) | 個別の拡張だけを追加すると未使用分を減らせる。試作では公式の組合せを固定し、製品化時に必要な拡張と配信量を再評価する |
+| B · `parse5@8.1.1` | ソースの構文エラーと入力位置を取得し、Tiptapへ渡す前に元のタグ・属性を照合する（H4）。許可リスト・URL・JSONの検証は試作側で行う | MIT。8.1.0（11月1日）から8.1.1（11月7日）へ更新。[npmメタデータ](https://registry.npmjs.org/parse5/8.1.1) · [位置情報とエラーのAPI](https://parse5.js.org/interfaces/parse5.ParserOptions.html) | 標準DOMParserやTiptap取り込み後のJSONだけでは、HTMLとして補正された箇所の元位置を保証できない。独自のHTML字句解析器の保守も避けられる |
+
+**保守・互換性。** Aの4件は同一の公式リポジトリで保守され、3.33.1（11月10日）、3.34.0（11月13日）が連続して公開された。申請5件とも選定版にnpmのdeprecated指定はない。現行WebのNext.js 15.5.29、React・React DOM 19.0.4、既存lockのReact型定義19系を基準にpeerを解決した。実機での動作確認は§7に従う。[Tiptapリリース](https://github.com/ueberdosis/tiptap/releases/tag/v3.34.0) · [公式Next.js構成](https://tiptap.dev/docs/editor/getting-started/install/nextjs) · [parse5の保守元](https://github.com/inikulin/parse5)
+
+**推移依存とライセンス。** npm 11.20.0の依存解決器で上記の基準構成とA+B追加後を比較した。追加は直接5件・推移48件の計53件（パッケージ名・版の組）。Tiptap公式28件、ProseMirror群13件、その他12件で、React連携のoptionalなメニュー依存も含む。登録ライセンスはMIT 52件、BSD-2-Clause 1件。後者はparse5が使う `entities@9.0.0` で、Node.js 20.19以上が必要になる。MIT・BSDの著作権表示とライセンス文を同梱時に保持する。2026-11-20に追加53件をnpm公開アドバイザリAPIへ照会した結果は該当0件。解決時期で推移版は変わり得るため、承認後のlockfileとこの内訳を照合し、実際に固定した版で監査結果をEvidenceに残す。[ProseMirrorの配布元](https://github.com/ProseMirror) · [entitiesの配布情報](https://registry.npmjs.org/entities/9.0.0) · [npmのアドバイザリ照合方式](https://docs.npmjs.com/cli/v11/commands/npm-audit/#bulk-advisory-endpoint)
+
+**承認記録**（本WPのbaseline化は依存追加の判断を含まない）。
+
+| 判断対象 | 状態 | 承認者・日付・根拠 |
+|---|---|---|
+| A · Tiptap 3.34.0の4件と通常の推移依存 | 承認済み | 利用者、2026-11-20。A・Bとも隔離試作用として明示承認 |
+| B · parse5 8.1.1とentities（HTMLソース検証用） | 承認済み | 利用者、2026-11-20。A・Bとも隔離試作用として明示承認 |
+
+## 4. Scope / Allowed Paths
+
+- `evidence/WP-P3-KNWUI-061/`（合成記事、再現可能な隔離試作、専用package.json・lockfile、結果）
+- `docs/planning/06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-061.md`
+- `docs/planning/07_ADR/ADR-0030_Knowledge_Rich_Text_Editing.md`
+- `docs/planning/07_ADR/07.0_ADR_Index.md`
+- `docs/planning/MANIFEST.md`
+
+## 5. Out of Scope
+
+本番アプリの依存追加・API・Migration・公開権限は後続の実装WPが扱う。組織別テンプレートの管理画面も後続とする。段階1では手順テンプレートを合成入力の一つとして使う。
+
+## 6. Deliverables
+
+隔離試作は現行Webと同じNext.js・Reactで起動する。下書き保存、再読込、プレビュー、レビュー操作の回数を観測できるフォームを用意する。HTML取り込みとサーバー側の文書検証を個別に呼び出せるようにする。§7の結果表、再現手順、比較用の期待データと実測値、採否勧告を§8の場所にまとめる。
+
+## 7. Acceptance Criteria
+
+### 日本語IME（I1〜I4）
+
+必須環境は Windows・Edge・Microsoft IME、macOS・Safari・日本語入力、iPhone実機・Safari・日本語かなキーボードの3つとする。各行を各環境で新しい下書きから3回実施する。PCは候補選択とEnter、iPhoneは候補タップと確定操作を使う。変換中と確定直後の双方を観測する。
+
+| ID | 執筆担当が行う操作 | 合格条件 |
+|---|---|---|
+| I1 確定 | 段落の「前後」の間で「へんこう」を入力し「変更」を選んで確定。続けて本文に「済」を入力する | 本文は「前変更済後」の1段落。確定操作で改段落・保存・レビューが発生せず、後続入力が確定文字の直後に入る |
+| I2 候補変更と取消 | 手順リストの「手順」の末尾で「かくにん」を入力。候補を変更した後、未確定の読みをすべて取り消す。続いて同じ位置で「確認」を確定する | 取消後は元の「手順」1項目に戻り、確定後は「手順確認」1項目。余分な文字・リスト項目・送信はいずれも0件 |
+| I3 編集履歴 | 見出し「設定」と手順2項目を用意する。2項目目の選択文字「旧」を「更新」に変換して置換し、編集画面の「元に戻す」で置換前まで戻し、「やり直す」で再適用する | 置換前後の文書がそれぞれ期待値と一致する。見出し、1項目目、2項目目の前後の文字と順序を保持する。保存・再読込後も同じ |
+| I4 フォーカスと直接編集 | ビジュアルで変換中にHTML切替を操作する。その結果を記録して新規下書きに戻り、ソース中の段落の「前後」の間で「変更」を変換し、「適用」を操作する | 変換が継続中なら操作を保留し、OSが先に確定した場合は確定文字を1回だけ取り込む。未確定の読みを適用しない。明示的な適用後の段落は「前変更後」。保存・レビュー回数は0 |
+
+IME試験では貼り付けや合成イベントだけの結果を合格に数えない。I2の取消キーやタップ手順は各IMEに合わせ、使った操作を記録する。
+
+### HTML往復編集（H1〜H6）
+
+基準入力は、見出し2・3、段落、太字・斜体、日本語を含む入れ子リスト、HTTPSリンク、インラインコード、2行のコードブロックを含む合成手順書とする。リンクにはクエリ2個、コードには行頭空白2個と文字列 `<設定値>` を含める。文書の期待値（ノード、順序、文字列、マーク、リンク先）を試作の出力とは独立に手書きし、JSONと公開相当の表示の両方を比較する。
+
+| ID | 操作 | 合格条件 |
+|---|---|---|
+| H1 往復の安定性 | 基準入力から「ビジュアル → HTML → 適用」を3周し、保存・再読込する | 毎周の文書が期待値と一致。見出しレベル、リストの深さ・順番、強調範囲、リンク先、コードの空白・改行が一致し、1周目以降の出力HTMLも安定する |
+| H2 両方向の編集 | ソースで2番目の手順を挿入しリンク先を変更。適用後にビジュアルで3番目の手順を太字にし、ソースを再度開く | リスト件数が1増え、リンク先と強調は指定位置だけが変わる。画面、再出力したHTML、保存後のプレビューが編集後の期待文書と一致する |
+| H3 正規化 | 同じ文を `b/i` と `strong/em` で入力し、リンク属性の引用符、文字参照の表記も変えて適用する | 同じ期待文書、同じ正規化HTMLになる。コード内の字下げ・改行、リンク先のクエリ値、本文中の文字としての山括弧は保持する |
+| H4 拒否と復帰 | 個別に、未対応の表、許可外属性、許可外URL方式、終了していない引用符をソースに入力して適用。無効な文書ノードとリンクをサーバー検証にも直接渡す | 入力ごとに該当箇所と理由を日本語で特定できる。未適用ソースは保持され、適用済みの文書・プレビュー・保存回数は変わらない。サーバーも不正な文書を拒否する。修正後に再適用できる |
+| H5 取消・未保存 | ソースを変更し「取消」、再度変更して保存・レビューを試す。明示的に「適用」した後で保存、再読込する | 取消で直前のビジュアル文書に戻る。未適用ソースがある間は保存・レビューが0件。適用後は未保存を示し、保存操作1回で下書きが1件保存される |
+| H6 旧本文・テンプレート | 旧本文 `入力値は <設定値>`をテキストとして開く。別に「対象者／手順／完了確認」の合成テンプレートから下書き2件を作り、1件だけ編集する | 山括弧を含む全文を再表示できる。編集した下書きだけが変わり、原本ともう1件は元の期待文書と一致する |
+
+**操作性（U1）** PCのキーボードだけでビジュアル編集・ソース編集・適用・取消・保存を完了できる。375 CSS px幅で各ボタンが表示範囲に収まり、ソースのエラーから入力箇所へ戻れる。両テーマの画面とaxe結果を保存し、新規のserious・critical違反を0件とする。
+
+**採否の読み方** I1〜I4はすべての必須環境で各3回とも合格、H1〜H6はChromium・WebKitの双方で全件合格、U1合格を採用勧告の条件とする。データ欠落・誤送信・未検証内容の表示・権限境界への影響を含め、必須条件に失敗したら採用を見送り、修正後に該当試験と往復試験を再実施する。必須環境の欠落や証跡不足は保留。失敗・保留も検証結果として残す。
+
+## 8. Verification and Evidence
+
+`evidence/WP-P3-KNWUI-061/<YYYYMMDD-HHMM>/` に次を格納する。
+
+- 環境表にコミットSHA、OS・端末・ブラウザ・IMEの名称と版（OS同梱時はOSビルド）、画面幅、各パッケージの固定版、実行日時、再現コマンドを記す。
+- 結果表は試験ID・環境・試行番号・期待値・実測値・合否・証跡への相対パスを持つ。IMEは候補表示から確定後までの録画と、文書スナップショット・フォーム操作回数を対にする。iOSの画面幅は実測し、375pxのレイアウト検査と別に記す。
+- HTML試験は元ソース、期待文書、各周の出力HTML・実測文書、差分、サーバー検証結果を残す。U1は画面、キーボード操作記録、axe結果を残す。記事執筆担当の実操作確認とSecurity Reviewerの判断を個別に記録する。
+
+## 9. Security and Audit
+
+[[02.14_Threat_Model]] T-27に対応する。入力HTMLは検証後に構造化し、許可済みノードだけをプレビューする。試作は合成記事とローカル環境に限定する。証跡は専用IME辞書またはテスト用プロファイルで採取し、個人の変換履歴・認証情報を録画しない。製品への書込みと業務監査イベントは発生しない。
+
+## 10. Rollback / 失敗時の扱い
+
+Migrationなし。試作を停止して隔離作業領域を破棄できる。判定に使った固定版、入力、差分はEvidenceに保持する。見送り時は失敗した操作と影響範囲をADRの再検討事項に記す。
+
+## 11. Codex app Prompt
+
+[[03.4_Knowledge_Requirements]]、[[03.13_UX_Accessibility_Requirements]]、[[04.16_Test_Strategy]]、[[ADR-0003_PostgreSQL_System_of_Record]]、[[ADR-0027_Browser_Security_Headers]]、本WPの順に正本を確認する。§3を満たした後、固定fixtureと期待値を先に作る。§4の範囲で試作し、§7の実測と§8の証跡を照合する。人間の実機入力・承認が未取得なら、その項目を保留として報告する。
+
+## 12. Definition of Done
+
+- [ ] 依存の承認記録、試作の再現手順、全必須ケースの判定・根拠を保存した。
+- [ ] 執筆担当の確認とセキュリティに関する人間レビューを記録し、採用または見送りの理由をADRへ返した。未検証項目は保留として残す。
+- [ ] §13に変更ファイル、コマンドと結果、各基準の証跡、Migration・互換性・セキュリティ影響、未解決事項を記録した。
+
+## 13. Execution Log
+
+| Date | Actor | Commit/PR | Result | Evidence | Notes |
+|---|---|---|---|---|---|
+| 2026-11-20 | Codex | — | 検証計画を起票 | — | 試作・実機試験・採否判定は未実施 |
+| 2026-11-20 | Codex | — | 利用者の指定でWPをbaseline化。§3.1に依存追加申請を記載 | §3.1の版指定・配布元・依存解決結果 | A・Bとも承認待ち。試作は未着手 |
+| 2026-11-20 | 利用者／Codex | cc1319e | A・Bを隔離試作用として承認。HTML検証H1〜H6は両エンジンで12/12合格。U1も両エンジンで合格 | [実行記録・ケース別証跡・実機確認票](../../../../evidence/WP-P3-KNWUI-061/20261120-0944/README.md) | I1〜I4の3環境×3回および人間によるセキュリティレビュー待ち。採否保留 |
+
+- 変更ファイルは `evidence/WP-P3-KNWUI-061/prototype/` の試作、fixture、実行コード、専用manifest・lockfile（全11ファイル）と、日時別の結果一式、本WP・ADR案・索引・Vault Manifest。製品側Migrationなし。旧テキスト・テンプレートは合成データで互換を確認した。
+- 試作ディレクトリで `npm ci --ignore-scripts --no-audit --workspaces=false`、`NEXT_TELEMETRY_DISABLED=1 npm run build`、`CHROME_CHANNEL=chrome npm run verify -- ../20261120-0944` に成功。ルートで `npm run check:all` が通過。
+- `npm audit --json --workspaces=false` は終了コード1。追加依存53件に該当0件、基盤にNext.js（moderate）とPostCSS（high）の指摘がある。ソース検証・API入力検証は§7 H4の範囲で確認した。実機・人間レビューは未取得。試作停止で切り戻せる。
