@@ -6,6 +6,7 @@ import { extensions, schema, validateDoc } from '../schema';
 import { slashCommands, deferToIME } from '../slash-commands';
 import { cases, readTrial } from '../ime-trials';
 import { TrialInstructions, TrialRecord } from '../ime-panel';
+import { TableControls } from '../table-controls';
 import { importHTML } from '../html';
 
 const para = (text) =>
@@ -250,6 +251,7 @@ export default function Page() {
             </div>
             <p id="slash-hint">段落の先頭で / を入力すると、見出し・手順・表などを選べます。</p>
             <EditorContent editor={editor} />
+            {editor && <TableControls editor={editor} />}
           </section>
           {source !== null && (
             <section>

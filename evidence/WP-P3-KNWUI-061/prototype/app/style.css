@@ -125,3 +125,25 @@ select {
   margin: 0;
   min-height: 1.6em;
 }
+
+.tiptap .active-table-cell {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+.table-controls {
+  margin-block: 0.5rem;
+}
+.table-controls [role='toolbar'],
+.table-controls [role='group'] {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.table-controls [role='toolbar'] {
+  margin-block-start: 0.35rem;
+  column-gap: 1rem;
+}
+.table-controls button[aria-disabled='true'] {
+  color: GrayText;
+  cursor: default;
+}
