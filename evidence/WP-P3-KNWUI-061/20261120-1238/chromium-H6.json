@@ -1,0 +1,20 @@
+{
+  "id": "H6",
+  "engine": "chromium",
+  "browser": "157.0.8103.79",
+  "trial": 1,
+  "started": "2026-11-20T03:42:39.317Z",
+  "observations": [
+    {
+      "legacy": "<p>入力値は &lt;設定値&gt;</p>",
+      "first": "?draft=978754d2-d684-4da2-ab62-f079df589b31&seed=template",
+      "second": "?draft=a821facf-4ad3-4fa5-aec1-385b4630bdf7&seed=template",
+      "expectedTemplate": "<h2>対象者</h2><p></p><h2>手順</h2><p></p><h2>完了確認</h2><p></p>",
+      "edited": "<h2>対象者</h2><p>担当者</p><h2>手順</h2><p></p><h2>完了確認</h2><p></p>",
+      "other": "<h2>対象者</h2><p></p><h2>手順</h2><p></p><h2>完了確認</h2><p></p>",
+      "fromOriginal": "<h2>対象者</h2><p></p><h2>手順</h2><p></p><h2>完了確認</h2><p></p>"
+    }
+  ],
+  "pageErrors": [],
+  "result": "PASS"
+}

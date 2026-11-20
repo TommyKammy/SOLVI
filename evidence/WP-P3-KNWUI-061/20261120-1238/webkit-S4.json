@@ -1,0 +1,135 @@
+{
+  "id": "S4",
+  "engine": "webkit",
+  "browser": "26.5",
+  "trial": 1,
+  "started": "2026-11-20T03:42:58.292Z",
+  "observations": [
+    {
+      "width": 1440,
+      "theme": "light",
+      "box": {
+        "x": 333.796875,
+        "y": 394.765625,
+        "width": 170,
+        "height": 240.25
+      },
+      "violations": [],
+      "screenshot": "webkit-1440-light-slash.png"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "box": {
+        "x": 333.796875,
+        "y": 394.765625,
+        "width": 170,
+        "height": 240.25
+      },
+      "violations": [],
+      "screenshot": "webkit-1440-dark-slash.png"
+    },
+    {
+      "width": 375,
+      "theme": "light",
+      "box": {
+        "x": 45.796875,
+        "y": 566.703125,
+        "width": 170,
+        "height": 240.25
+      },
+      "violations": [],
+      "screenshot": "webkit-375-light-slash.png"
+    },
+    {
+      "width": 375,
+      "theme": "dark",
+      "box": {
+        "x": 45.796875,
+        "y": 566.703125,
+        "width": 170,
+        "height": 240.25
+      },
+      "violations": [],
+      "screenshot": "webkit-375-dark-slash.png"
+    },
+    {
+      "syntheticEnter": {
+        "isComposing": true
+      },
+      "retained": "<p>/手順</p>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "syntheticEnter": {
+        "keyCode": 229
+      },
+      "retained": "<p>/手順</p>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "通常Enterで1回実行",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ol><li><p>確認</p></li></ol>",
+      "actualHTML": "<ol><li><p>確認</p></li></ol>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    }
+  ],
+  "pageErrors": [],
+  "result": "PASS"
+}

@@ -1,0 +1,955 @@
+{
+  "id": "S3",
+  "engine": "chromium",
+  "browser": "157.0.8103.79",
+  "trial": 1,
+  "started": "2026-11-20T03:42:41.805Z",
+  "observations": [
+    {
+      "label": "見出し2 往復1",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<h2>確認</h2>",
+      "actualHTML": "<h2>確認</h2>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "見出し2 往復2",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<h2>確認</h2>",
+      "actualHTML": "<h2>確認</h2>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "見出し2 往復3",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<h2>確認</h2>",
+      "actualHTML": "<h2>確認</h2>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "見出し2 再読込",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<h2>確認</h2>",
+      "actualHTML": "<h2>確認</h2>",
+      "status": "保存済み · 保存 1 回 · レビュー 0 回"
+    },
+    {
+      "label": "見出し3 往復1",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<h3>確認</h3>",
+      "actualHTML": "<h3>確認</h3>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "見出し3 往復2",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<h3>確認</h3>",
+      "actualHTML": "<h3>確認</h3>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "見出し3 往復3",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<h3>確認</h3>",
+      "actualHTML": "<h3>確認</h3>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "見出し3 再読込",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<h3>確認</h3>",
+      "actualHTML": "<h3>確認</h3>",
+      "status": "保存済み · 保存 1 回 · レビュー 0 回"
+    },
+    {
+      "label": "番号付き手順 往復1",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ol><li><p>確認</p></li></ol>",
+      "actualHTML": "<ol><li><p>確認</p></li></ol>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "番号付き手順 往復2",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ol><li><p>確認</p></li></ol>",
+      "actualHTML": "<ol><li><p>確認</p></li></ol>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "番号付き手順 往復3",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ol><li><p>確認</p></li></ol>",
+      "actualHTML": "<ol><li><p>確認</p></li></ol>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "番号付き手順 再読込",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1,
+              "type": null
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ol><li><p>確認</p></li></ol>",
+      "actualHTML": "<ol><li><p>確認</p></li></ol>",
+      "status": "保存済み · 保存 1 回 · レビュー 0 回"
+    },
+    {
+      "label": "箇条書き 往復1",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ul><li><p>確認</p></li></ul>",
+      "actualHTML": "<ul><li><p>確認</p></li></ul>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "箇条書き 往復2",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ul><li><p>確認</p></li></ul>",
+      "actualHTML": "<ul><li><p>確認</p></li></ul>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "箇条書き 往復3",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ul><li><p>確認</p></li></ul>",
+      "actualHTML": "<ul><li><p>確認</p></li></ul>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "箇条書き 再読込",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "確認"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<ul><li><p>確認</p></li></ul>",
+      "actualHTML": "<ul><li><p>確認</p></li></ul>",
+      "status": "保存済み · 保存 1 回 · レビュー 0 回"
+    },
+    {
+      "label": "コードブロック 往復1",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<pre><code>確認</code></pre>",
+      "actualHTML": "<pre><code>確認</code></pre>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "コードブロック 往復2",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<pre><code>確認</code></pre>",
+      "actualHTML": "<pre><code>確認</code></pre>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "コードブロック 往復3",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<pre><code>確認</code></pre>",
+      "actualHTML": "<pre><code>確認</code></pre>",
+      "status": "未保存 · 保存 0 回 · レビュー 0 回"
+    },
+    {
+      "label": "コードブロック 再読込",
+      "expectedDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "actualDoc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "確認"
+              }
+            ]
+          }
+        ]
+      },
+      "expectedHTML": "<pre><code>確認</code></pre>",
+      "actualHTML": "<pre><code>確認</code></pre>",
+      "status": "保存済み · 保存 1 回 · レビュー 0 回"
+    }
+  ],
+  "pageErrors": [],
+  "result": "PASS"
+}
