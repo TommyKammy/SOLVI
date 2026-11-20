@@ -164,14 +164,14 @@ export default function Page() {
           <div className="actions">
             <button
               type="button"
-              disabled={source !== null || dirty || saves === 0}
+              disabled={source !== null || dirty}
               onClick={() => create('template')}
             >
               手順テンプレートから新規作成
             </button>
             <button
               type="button"
-              disabled={source !== null || dirty || saves === 0}
+              disabled={source !== null || dirty}
               onClick={() => create('legacy')}
             >
               旧本文から新規作成

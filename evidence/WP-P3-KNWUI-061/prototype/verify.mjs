@@ -49,6 +49,7 @@ try {
           locale: 'ja-JP',
         });
         const page = await context.newPage();
+        page.setDefaultTimeout(10000);
         const evidence = {
           id,
           engine,
