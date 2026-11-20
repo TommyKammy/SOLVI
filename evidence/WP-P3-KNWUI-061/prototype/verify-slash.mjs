@@ -174,10 +174,7 @@ export async function verifySlash(run, { url, engine, out }) {
         const violations = await page.evaluate(async () =>
           (await axe.run(document)).violations.map((v) => ({ id: v.id, impact: v.impact })),
         );
-        assert.deepEqual(
-          violations.filter((v) => ['critical', 'serious'].includes(v.impact)),
-          [],
-        );
+        assert.deepEqual(violations, []);
         const screenshot = [engine, width, theme, 'slash'].join('-') + '.png';
         await page.screenshot({ path: path.join(out, screenshot), fullPage: true });
         evidence.observations.push({ width, theme, box, violations, screenshot });

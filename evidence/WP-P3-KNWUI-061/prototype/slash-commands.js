@@ -120,6 +120,7 @@ export const slashCommands = Extension.create({
         editor: this.editor,
         pluginKey: key,
         char: '/',
+        container: 'main',
         startOfLine: true,
         allow: ({ editor, state, range }) => {
           const start = state.doc.resolve(range.from);
