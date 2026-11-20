@@ -5,7 +5,7 @@ title: "Tiptap 3による記事編集の採用検証"
 category: "06_WorkPackages"
 type: "work-package"
 status: "baseline"
-version: "0.3.0"
+version: "0.4.0"
 created: "2026-11-20"
 updated: "2026-11-20"
 owner: "SOLVI Product Team"
@@ -60,6 +60,7 @@ FR-KNW-001（下書き・版）、NFR-UX-002（キーボードと支援技術）
 |---|---|---|
 | A · Tiptap 3.34.0の4件と通常の推移依存 | 承認済み | 利用者、2026-11-20。A・Bとも隔離試作用として明示承認 |
 | B · parse5 8.1.1とentities（HTMLソース検証用） | 承認済み | 利用者、2026-11-20。A・Bとも隔離試作用として明示承認 |
+| C · `@tiptap/suggestion@3.34.0` | 承認済み | 利用者、2026-11-20。段落先頭のコマンド候補を扱う公式ユーティリティを隔離試作に追加する。MIT、既存のcore・pmと同じ公式3.34.0リリース。独自ProseMirrorプラグインで候補の照合・終了を再実装する案と比較して採用。[公式仕様](https://tiptap.dev/docs/editor/api/utilities/suggestion) |
 
 ## 4. Scope / Allowed Paths
 
@@ -107,7 +108,17 @@ IME試験では貼り付けや合成イベントだけの結果を合格に数�
 
 **操作性（U1）** PCのキーボードだけでビジュアル編集・ソース編集・適用・取消・保存を完了できる。375 CSS px幅で各ボタンが表示範囲に収まり、ソースのエラーから入力箇所へ戻れる。両テーマの画面とaxe結果を保存し、新規のserious・critical違反を0件とする。
 
-**採否の読み方** I1〜I4はすべての必須環境で各3回とも合格、H1〜H6はChromium・WebKitの双方で全件合格、U1合格を採用勧告の条件とする。データ欠落・誤送信・未検証内容の表示・権限境界への影響を含め、必須条件に失敗したら採用を見送り、修正後に該当試験と往復試験を再実施する。必須環境の欠落や証跡不足は保留。失敗・保留も検証結果として残す。
+### スラッシュコマンド（S1〜S4・I5）
+
+| ID | 操作 | 合格条件 |
+|---|---|---|
+| S1 | ビジュアルの段落先頭で半角 `/` を入力し、候補を絞り、矢印・Enterまたはクリックで選ぶ | 見出し2・見出し3・番号付き手順・箇条書き・コードブロックの5候補を選択できる。入力したコマンド範囲だけを置き換え、本文入力を継続できる。保存・レビューは各0回 |
+| S2 | Escで閉じ、本文中・URL・インラインコード・コードブロック・HTMLソースで半角 `/` を入力する | Escは入力を保持。対象外では候補が開かず文字が残る。ソースへの切替で候補が閉じる |
+| S3 | 各コマンドで作ったブロックに日本語本文を入力し、HTMLを3往復して保存・再読込する | 5種すべてで、期待したタグ・本文・文書構造と公開プレビューが一致する。候補や入力済みコマンドは混入しない |
+| S4 | PC・375pxで候補を開いて選択状態と配置を確認する。合成イベントで変換中のEnterとキーコード229を送る | 候補は表示領域に収まり、キーボードの選択状態を取得できる。変換確定相当のイベントではコマンド・保存・レビューが実行されない |
+| I5（実機） | `/てじゅん` を「手順」に変換する。PCは候補確定のEnterと次のEnter、iPhoneはかな候補の確定とメニューのタップを分ける | 最初の操作で「/手順」の文字だけが確定し、次の操作で番号付き手順が1件できる。続けて本文を入力でき、保存・レビューは0回。I1〜I4と同じ必須3環境で各3回、録画・文書・操作回数を記録する |
+
+**採否の読み方** S1〜S4は両エンジンで全件合格、I1〜I5はすべての必須環境で各3回とも合格、H1〜H6はChromium・WebKitの双方で全件合格、U1合格を採用勧告の条件とする。データ欠落・誤送信・未検証内容の表示・権限境界への影響を含め、必須条件に失敗したら採用を見送り、修正後に該当試験と往復試験を再実施する。必須環境の欠落や証跡不足は保留。失敗・保留も検証結果として残す。
 
 ## 8. Verification and Evidence
 
@@ -146,3 +157,11 @@ Migrationなし。試作を停止して隔離作業領域を破棄できる。�
 - 変更ファイルは `evidence/WP-P3-KNWUI-061/prototype/` の試作、fixture、実行コード、専用manifest・lockfile（全11ファイル）と、日時別の結果一式、本WP・ADR案・索引・Vault Manifest。製品側Migrationなし。旧テキスト・テンプレートは合成データで互換を確認した。
 - 試作ディレクトリで `npm ci --ignore-scripts --no-audit --workspaces=false`、`NEXT_TELEMETRY_DISABLED=1 npm run build`、`CHROME_CHANNEL=chrome npm run verify -- ../20261120-0944` に成功。ルートで `npm run check:all` が通過。
 - `npm audit --json --workspaces=false` は終了コード1。追加依存53件に該当0件、基盤にNext.js（moderate）とPostCSS（high）の指摘がある。ソース検証・API入力検証は§7 H4の範囲で確認した。実機・人間レビューは未取得。試作停止で切り戻せる。
+
+### スラッシュコマンドの追加検証（2026-11-20）
+
+依存Cを利用者が隔離試作向けに承認。試作ソースは `52fedef`。変更ファイルは専用package.json・package-lock.json、slash-commands.js、app/page.jsx、app/style.css、verify.mjs、verify-slash.mjs、本WP・ADR案・Manifest、日時別の証跡。Migrationなし。保存形式は既存スキーマのまま。切戻しは隔離試作の変更を戻して再ビルドする。
+
+- 試作ディレクトリで `npm ci --workspaces=false --ignore-scripts --no-audit`、`NEXT_TELEMETRY_DISABLED=1 npm run build`、`CHROME_CHANNEL=chrome npm run verify -- ../20261120-0958`。S1〜S4、H1〜H6、U1が両ブラウザで合格（計22件）。ルートで `npm run check:all` を検査。
+- 新規依存1件、既存依存の版・integrity変更0件。`npm audit --json --workspaces=false` は既存Next.js／PostCSSの指摘で終了コード1。外部コマンド実行や製品APIへの接続はない。
+- I5は実機3環境×各3回とも未実施。既存I1〜I4と人間レビューも保留。[HTML往復・実機確認票・画面](../../../../evidence/WP-P3-KNWUI-061/20261120-0958/README.md)

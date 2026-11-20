@@ -5,7 +5,7 @@ title: "SOLVI Vault Manifest"
 category: "ROOT"
 type: "manifest"
 status: "accepted"
-version: "0.15.23"
+version: "0.15.24"
 created: "2026-07-27"
 updated: "2026-11-20"
 owner: "SOLVI Product Team"
@@ -41,7 +41,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | Markdown | 339 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,443,219 bytes |
+| 合計サイズ | 8,447,009 bytes |
 
 ## ファイル一覧
 
@@ -239,7 +239,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNW-001.md` | 2741 | `f001d2c24099e5178b4220ccc516568ca35531cff896bf6094dbda64c2881942` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-059.md` | 9688 | `125c2f1c7d1b18f318ed6bbe2159807b08382ceaee5f75c52a967e133d57e238` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-060.md` | 8377 | `68bb6fcc1a02503d5bf5257c313058cf798c0b2adf8dcac4b6b79eb585cee477` |
-| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-061.md` | 18506 | `b32a27e1ac4ec9498c5c5c7e2f81792319c30887ca1b6550d97dab755df68f8c` |
+| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-061.md` | 21944 | `0c2747e8f2dc3f12b75167ebd7e810310945e4ef749e299566b49c341685a818` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-LINK-003.md` | 2680 | `698b45699928c6ecd0bbc51cc653d82aa09564026cad7c70afd05e2035ed9557` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-MIG-005.md` | 2735 | `82bac58cf9fec6cff161fddb40115ff3b48970598ba1880b3549742dd87af921` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-SRCH-002.md` | 2711 | `a41a8720219a21b2c186a909828ced566eeff724216f32697d2c4009709b15ef` |
@@ -321,7 +321,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `07_ADR/ADR-0027_Browser_Security_Headers.md` | 13392 | `947f4403b740ffb1dba1a1f4b9f4d38724b9ead574ac72fff743edb8c6b8e245` |
 | `07_ADR/ADR-0028_Local_Object_Storage_Replacement.md` | 9826 | `6f0c03c9efbade5cdc666c0cb5000753452bdc54fbaa4561cb8d3d48f8873e45` |
 | `07_ADR/ADR-0029_CSP_Attachment_Upload_Origin.md` | 12589 | `ff4175bbf0f3f1e28269fbb143c9292a17c104c33a7f13718cf8e104ca30f063` |
-| `07_ADR/ADR-0030_Knowledge_Rich_Text_Editing.md` | 9580 | `8eacba6e5d2c5f044250e639852bef9f023391fd144cbb4d184179504343ed5e` |
+| `07_ADR/ADR-0030_Knowledge_Rich_Text_Editing.md` | 9932 | `0c295c764c3366a9e1cf27d5160ed82361067bf63e16d9cab711f25fdf1a1094` |
 | `08_Runbooks/08.10_Audit_Export.md` | 1469 | `bb53a1a948cd80930b2c54fc35fa61cfde15402be7fe1343fe79b323fe93785a` |
 | `08_Runbooks/08.11_Data_Reconciliation.md` | 1469 | `66e555c4385a67399c03768b05450f30a69ae382b54ae23db9b4dfe526ef49ab` |
 | `08_Runbooks/08.12_Security_Incident.md` | 1502 | `073b4046e12371a776cfa1d45ce7f2f3cc9563e2755dfcabc1d8a1398b9743c6` |

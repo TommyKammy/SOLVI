@@ -5,7 +5,7 @@ title: "Tiptap 3によるナレッジ記事の編集と本文形式"
 category: "07_ADR"
 type: "adr"
 status: "draft"
-version: "0.2.0"
+version: "0.3.0"
 created: "2026-11-20"
 updated: "2026-11-20"
 owner: "SOLVI Product Team"
@@ -67,6 +67,8 @@ implementation_status: "not-started"
 判定表と必須環境は [[WP-P3-KNWUI-061]] §7、証跡は同§8を参照する。I1〜I4、H1〜H6、U1がすべて基準を満たし、人間が証跡を確認した場合に採用を決定できる。入力欠落、意図しない保存、無効なソースの黙示的な適用は見送り。実機未確認は保留。採否の記録には試作の固定版・実施環境・失敗したケース・証跡・判定者・日付を添える。
 
 隔離試作 `cc1319e` でH1〜H6はChromium・WebKitとも合格した。U1も両エンジンで通過した。I1〜I4は必須3環境の実機証跡が未取得で、執筆担当・Security Reviewerの確認が残る。依存監査でNext.js／PostCSSの指摘も記録した。[検証記録と実機確認票](../../../evidence/WP-P3-KNWUI-061/20261120-0944/README.md)
+
+スラッシュコマンドの隔離試作 `52fedef` では、5項目を既存本文形式に変換してHTML往復・再読込できた。S1〜S4とH1〜H6・U1は両ブラウザで合格。日本語変換候補とコマンドの確定順序（I5）は実機確認を待つ。[検証記録](../../../evidence/WP-P3-KNWUI-061/20261120-0958/README.md)
 
 ## Follow-up
 

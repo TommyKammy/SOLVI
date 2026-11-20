@@ -1,0 +1,27 @@
+{
+  "previous": "1cff8f0",
+  "lockSha256": "239a8265771fc6d7e191d4f3f2cd4bb9420f67be313de2da3dc945a5ad5656bb",
+  "added": [
+    {
+      "path": "node_modules/@tiptap/suggestion",
+      "version": "3.34.0",
+      "resolved": "https://registry.npmjs.org/@tiptap/suggestion/-/suggestion-3.34.0.tgz",
+      "integrity": "sha512-+gu9T9lc+6UeREkxIZan/HtMkmlT6LJmI7XqhaXl9nxCkVDy0KmaTs1Us03FafNbJ9yHLPq2ykth87CMWWsMcw==",
+      "license": "MIT",
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/ueberdosis"
+      },
+      "peerDependencies": {
+        "@floating-ui/dom": "^1.0.0",
+        "@tiptap/core": "3.34.0",
+        "@tiptap/pm": "3.34.0"
+      }
+    }
+  ],
+  "previousVersionsOrIntegrityChanged": [],
+  "auditFindings": [
+    "next",
+    "postcss"
+  ]
+}
