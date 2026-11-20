@@ -80,3 +80,36 @@ pre {
 .slash-menu [role='option']:hover {
   outline: 1px solid GrayText;
 }
+
+.actions[hidden] {
+  display: none;
+}
+caption {
+  text-align: left;
+  font-weight: 700;
+}
+table {
+  border-collapse: collapse;
+  margin-block: 1rem;
+  width: 100%;
+}
+td,
+th {
+  padding: 0.4rem;
+  border-bottom: 1px solid GrayText;
+  text-align: left;
+}
+aside,
+#ime-record {
+  border-inline-start: 0.25rem solid GrayText;
+  padding-inline-start: 0.8rem;
+  margin-block: 1rem;
+}
+#ime-record textarea {
+  min-height: 4rem;
+}
+input,
+select {
+  font: inherit;
+  max-width: 100%;
+}

@@ -4,6 +4,8 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { DOMSerializer, Slice } from '@tiptap/pm/model';
 import { extensions, schema, validateDoc } from '../schema';
 import { slashCommands, deferToIME } from '../slash-commands';
+import { cases, readTrial } from '../ime-trials';
+import { TrialInstructions, TrialRecord } from '../ime-panel';
 import { importHTML } from '../html';
 
 const para = (text) =>
@@ -33,6 +35,8 @@ export default function Page() {
     [pending, setPending] = useState(false);
   const [saves, setSaves] = useState(0),
     [reviews, setReviews] = useState(0);
+  const [trial, setTrial] = useState(null),
+    [phase, setPhase] = useState('visual');
   const [ready, setReady] = useState(false);
   const composing = useRef(false),
     busy = useRef(false),
@@ -80,7 +84,12 @@ export default function Page() {
   function reset(id, body, record = null) {
     const normalized = validateDoc(body);
     key.current = 'solvi-spike-' + id;
-    editor.commands.setContent(normalized, { errorOnInvalidContent: true });
+    // Loading the starting document must not become part of the operator's undo history.
+    editor
+      .chain()
+      .setMeta('addToHistory', false)
+      .setContent(normalized, { errorOnInvalidContent: true })
+      .run();
     setDoc(normalized);
     setSaved(JSON.stringify(normalized));
     setSaves(record?.saves ?? 0);
@@ -103,7 +112,16 @@ export default function Page() {
           : seed === 'legacy'
             ? { type: 'doc', content: [para('入力値は <設定値>')] }
             : blank;
-      reset(id, record?.doc ?? initial, record);
+      const token = url.searchParams.get('ime');
+      const entry = token ? readTrial(token) : null;
+      const stage = url.searchParams.get('phase') === 'source' ? 'source' : 'visual';
+      if (token && (!entry || entry.finished || id !== entry.token + '-' + stage)) {
+        location.replace('/ime');
+        return;
+      }
+      setTrial(entry);
+      setPhase(stage);
+      reset(id, record?.doc ?? (entry ? cases[entry.id].seed : initial), record);
       setReady(true);
     } catch {
       setError('下書きの読込に失敗しました');
@@ -158,6 +176,15 @@ export default function Page() {
   return (
     <>
       <h1>記事の下書き</h1>
+      {ready && trial && (
+        <TrialInstructions
+          trial={trial}
+          phase={phase}
+          editor={editor}
+          enterSource={() => setSource(editor.getHTML())}
+          sourceField={sourceField}
+        />
+      )}
       <form
         onSubmit={save}
         onCompositionStart={() => {
@@ -169,7 +196,7 @@ export default function Page() {
       >
         <fieldset disabled={blocked}>
           <legend>記事編集</legend>
-          <div className="actions">
+          <div className="actions" hidden={!!trial}>
             <button
               type="button"
               disabled={source !== null || dirty}
@@ -280,6 +307,17 @@ export default function Page() {
       </p>
       <h2>公開プレビュー</h2>
       <Preview doc={doc} />
+      {ready && trial && (
+        <TrialRecord
+          trial={trial}
+          phase={phase}
+          doc={doc}
+          source={source}
+          saves={saves}
+          reviews={reviews}
+          pending={pending}
+        />
+      )}
       <details>
         <summary>検証用の文書データ</summary>
         <pre id="document-json">{JSON.stringify(doc, null, 2)}</pre>
