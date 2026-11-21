@@ -6,7 +6,10 @@ import { extensions, schema, validateDoc } from '../schema';
 import { slashCommands, deferToIME } from '../slash-commands';
 import { cases, readTrial } from '../ime-trials';
 import { TrialInstructions, TrialRecord } from '../ime-panel';
-import { TableControls } from '../table-controls';
+import { ActionButton } from '../icon';
+import { SelectionMenu } from '../selection-menu';
+import { ParagraphHandles } from '../paragraph-handles';
+import { InsertTableButton, TableControls } from '../table-controls';
 import { importHTML } from '../html';
 
 const para = (text) =>
@@ -198,59 +201,69 @@ export default function Page() {
         <fieldset disabled={blocked}>
           <legend>記事編集</legend>
           <div className="actions" hidden={!!trial}>
-            <button
-              type="button"
+            <ActionButton
+              icon="template"
+              label="手順テンプレートから新規作成"
+              showLabel
               disabled={source !== null || dirty}
               onClick={() => create('template')}
-            >
-              手順テンプレートから新規作成
-            </button>
-            <button
-              type="button"
+            />
+            <ActionButton
+              icon="legacy"
+              label="旧本文から新規作成"
+              showLabel
               disabled={source !== null || dirty}
               onClick={() => create('legacy')}
-            >
-              旧本文から新規作成
-            </button>
+            />
           </div>
           <section hidden={source !== null}>
             <h2>ビジュアル編集</h2>
             <div className="actions">
-              <button
-                type="button"
+              <ActionButton
+                icon="h2"
+                label="見出し2"
                 onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-              >
-                見出し2
-              </button>
-              <button
-                type="button"
+              />
+              <ActionButton
+                icon="ordered"
+                label="番号付き手順"
                 onClick={() => editor.chain().focus().toggleOrderedList().run()}
-              >
-                番号付き手順
-              </button>
-              <button type="button" onClick={() => editor.chain().focus().toggleBold().run()}>
-                太字
-              </button>
-              <button type="button" onClick={() => editor.chain().focus().undo().run()}>
-                元に戻す
-              </button>
-              <button type="button" onClick={() => editor.chain().focus().redo().run()}>
-                やり直す
-              </button>
-              <button
-                type="button"
+              />
+              <ActionButton
+                icon="bold"
+                label="太字"
+                onClick={() => editor.chain().focus().toggleBold().run()}
+              />
+              {editor && <InsertTableButton editor={editor} />}
+              <ActionButton
+                icon="undo"
+                label="元に戻す"
+                onClick={() => editor.chain().focus().undo().run()}
+              />
+              <ActionButton
+                icon="redo"
+                label="やり直す"
+                onClick={() => editor.chain().focus().redo().run()}
+              />
+              <ActionButton
+                icon="source"
+                label="HTMLソース"
                 onClick={() => {
                   if (!composing.current) {
                     setSource(editor.getHTML());
                     setError('');
                   }
                 }}
-              >
-                HTMLソース
-              </button>
+              />
             </div>
             <p id="slash-hint">段落の先頭で / を入力すると、見出し・手順・表などを選べます。</p>
-            <EditorContent editor={editor} />
+            <div className="editor-surface">
+              {editor && ready && !pending && source === null && (
+                <ParagraphHandles editor={editor} />
+              )}
+              <EditorContent editor={editor} />
+              {editor && ready && !pending && source === null && <SelectionMenu editor={editor} />}
+            </div>
             {editor && <TableControls editor={editor} />}
           </section>
           {source !== null && (
@@ -267,20 +280,18 @@ export default function Page() {
                 }}
               />
               <div className="actions">
-                <button type="button" onClick={apply}>
-                  適用
-                </button>
-                <button
-                  type="button"
+                <ActionButton icon="apply" label="適用" showLabel onClick={apply} />
+                <ActionButton
+                  icon="cancel"
+                  label="取消"
+                  showLabel
                   onClick={() => {
                     if (!composing.current) {
                       setSource(null);
                       setError('');
                     }
                   }}
-                >
-                  取消
-                </button>
+                />
               </div>
             </section>
           )}
@@ -290,16 +301,20 @@ export default function Page() {
             </p>
           )}
           <div className="actions">
-            <button disabled={source !== null} type="submit">
-              下書きを保存
-            </button>
-            <button
-              type="button"
+            <ActionButton
+              icon="save"
+              label="下書きを保存"
+              showLabel
+              disabled={source !== null}
+              type="submit"
+            />
+            <ActionButton
+              icon="review"
+              label="レビューを試す"
+              showLabel
               disabled={source !== null || dirty || saves === 0}
               onClick={() => setReviews(reviews + 1)}
-            >
-              レビューを試す
-            </button>
+            />
           </div>
         </fieldset>
       </form>

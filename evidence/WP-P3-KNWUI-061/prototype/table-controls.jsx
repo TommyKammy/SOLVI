@@ -1,13 +1,32 @@
 'use client';
 import { useState } from 'react';
 import { useEditorState } from '@tiptap/react';
-import { editTable, selectedCell } from './article-table';
+import { ActionButton } from './icon';
+import { editTable, insertArticleTable, selectedCell } from './article-table';
 
 const axes = [
   { axis: 'row', label: '行', actions: ['上に行を追加', '下に行を追加', '行を削除'] },
   { axis: 'column', label: '列', actions: ['左に列を追加', '右に列を追加', '列を削除'] },
 ];
 const operations = ['before', 'after', 'delete'];
+
+export function InsertTableButton({ editor }) {
+  const enabled = useEditorState({
+    editor,
+    selector: () => editor.state.selection.empty && editor.can().command(insertArticleTable),
+  });
+  return (
+    <ActionButton
+      label="表を挿入"
+      icon="table"
+      disabled={!enabled}
+      onClick={() => {
+        if (!editor.view.composing && editor.commands.command(insertArticleTable))
+          editor.view.focus();
+      }}
+    />
+  );
+}
 
 export function TableControls({ editor }) {
   const cell = useEditorState({
@@ -61,7 +80,9 @@ export function TableControls({ editor }) {
               const disabled =
                 action === 'delete' && (axis === 'row' ? cell.height : cell.width) === 1;
               return (
-                <button
+                <ActionButton
+                  icon={axis + '-' + action}
+                  label={name}
                   key={action}
                   type="button"
                   aria-disabled={disabled}
@@ -71,9 +92,7 @@ export function TableControls({ editor }) {
                   onClick={() => {
                     if (!disabled) editTable(editor, axis, action);
                   }}
-                >
-                  {name}
-                </button>
+                />
               );
             })}
           </div>

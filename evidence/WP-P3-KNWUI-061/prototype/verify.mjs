@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
+import { verifyEditorTools } from './verify-editor-tools.mjs';
 import { verifyTableEditing } from './verify-table-edit.mjs';
 import { verifySlash } from './verify-slash.mjs';
 import { source, canonical, expected } from './fixtures.mjs';
@@ -334,6 +335,7 @@ try {
       });
       await verifySlash(run, { url, engine, out });
       await verifyTableEditing(run, { engine, out });
+      await verifyEditorTools(run, { engine, out });
       await run('U1', async ({ page, button, sourceField, evidence, status }) => {
         async function tabTo(locator) {
           for (let i = 0; i < 28; i++) {
@@ -420,4 +422,4 @@ try {
   await write('results.json', results);
 }
 console.log(results.map((r) => r.engine + ' ' + r.id + ' ' + r.result).join('\n'));
-if (results.length !== 30 || results.some((r) => r.result !== 'PASS')) process.exitCode = 1;
+if (results.length !== 34 || results.some((r) => r.result !== 'PASS')) process.exitCode = 1;

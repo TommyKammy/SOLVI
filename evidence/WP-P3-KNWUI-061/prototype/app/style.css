@@ -147,3 +147,117 @@ select {
   color: GrayText;
   cursor: default;
 }
+
+.editor-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  vertical-align: middle;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.icon-action,
+.labeled-action,
+.grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid color-mix(in srgb, CanvasText 32%, Canvas);
+  border-radius: 0.4rem;
+  background: Canvas;
+  color: CanvasText;
+}
+.icon-action {
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+}
+button:disabled {
+  color: GrayText;
+}
+.icon-action:hover:not(:disabled),
+.labeled-action:hover:not(:disabled),
+.grip:hover {
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
+}
+.icon-action[aria-pressed='true'] {
+  color: HighlightText;
+  background: Highlight;
+}
+.slash-menu [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.editor-surface {
+  position: relative;
+}
+.editor-surface .tiptap {
+  padding-inline-start: 2.65rem;
+}
+.selection-menu,
+.move-actions {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid GrayText;
+  background: Canvas;
+  box-shadow: 0 3px 12px #0003;
+  z-index: 12;
+}
+.selection-menu .icon-action,
+.move-actions .icon-action {
+  border-color: transparent;
+}
+.paragraph-tools {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.paragraph-handle {
+  position: absolute;
+  left: 0.35rem;
+  z-index: 2;
+}
+.grip {
+  pointer-events: auto;
+  width: 1.9rem;
+  height: 1.65rem;
+  padding: 0;
+  border-color: transparent;
+  color: GrayText;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.grip:active {
+  cursor: grabbing;
+}
+.move-actions {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  pointer-events: auto;
+}
+.drop-line {
+  position: absolute;
+  left: 2.65rem;
+  right: 0.8rem;
+  height: 3px;
+  background: Highlight;
+  z-index: 3;
+}
+
+.selection-actions {
+  display: flex;
+  gap: 0.2rem;
+}

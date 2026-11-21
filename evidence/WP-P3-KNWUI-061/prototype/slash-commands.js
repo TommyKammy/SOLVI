@@ -6,21 +6,39 @@ import { insertArticleTable } from './article-table';
 
 const key = new PluginKey('articleSlash');
 const commands = [
-  { label: '見出し2', keywords: 'h2 みだし2', apply: (chain) => chain.setHeading({ level: 2 }) },
-  { label: '見出し3', keywords: 'h3 みだし3', apply: (chain) => chain.setHeading({ level: 3 }) },
+  {
+    label: '見出し2',
+    icon: 'h2',
+    keywords: 'h2 みだし2',
+    apply: (chain) => chain.setHeading({ level: 2 }),
+  },
+  {
+    label: '見出し3',
+    icon: 'h3',
+    keywords: 'h3 みだし3',
+    apply: (chain) => chain.setHeading({ level: 3 }),
+  },
   {
     label: '番号付き手順',
+    icon: 'ordered',
     keywords: 'てじゅん 番号 ordered',
     apply: (chain) => chain.toggleOrderedList(),
   },
   {
     label: '箇条書き',
+    icon: 'bullet',
     keywords: 'かじょうがき bullet',
     apply: (chain) => chain.toggleBulletList(),
   },
-  { label: 'コードブロック', keywords: 'こーど code', apply: (chain) => chain.setCodeBlock() },
+  {
+    label: 'コードブロック',
+    icon: 'codeblock',
+    keywords: 'こーど code',
+    apply: (chain) => chain.setCodeBlock(),
+  },
   {
     label: '表',
+    icon: 'table',
     keywords: 'ひょう table',
     topLevel: true,
     apply: (chain) => chain.command(insertArticleTable),
@@ -62,7 +80,15 @@ function renderMenu() {
       const option = document.createElement('div');
       option.setAttribute('role', 'option');
       option.id = list.id + '-' + i;
-      option.textContent = item.label;
+      const ns = 'http://www.w3.org/2000/svg';
+      const icon = document.createElementNS(ns, 'svg');
+      icon.setAttribute('class', 'editor-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.setAttribute('viewBox', '0 0 24 24');
+      const glyph = document.createElementNS(ns, 'use');
+      glyph.setAttribute('href', '/editor-icons.svg#' + item.icon);
+      icon.append(glyph);
+      option.append(icon, item.label);
       option.onpointerdown = (event) => event.preventDefault(); // Keep the editing selection.
       option.onclick = () => choose(i);
       list.append(option);
