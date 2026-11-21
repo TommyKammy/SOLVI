@@ -5,9 +5,9 @@ title: "Tiptap 3による記事編集の採用検証"
 category: "06_WorkPackages"
 type: "work-package"
 status: "baseline"
-version: "0.7.0"
+version: "0.8.0"
 created: "2026-11-20"
-updated: "2026-11-20"
+updated: "2026-11-21"
 owner: "SOLVI Product Team"
 tags: ["knowledge", "editor", "ime", "accessibility", "security"]
 source_of_truth: true
@@ -127,7 +127,14 @@ IME試験では貼り付けや合成イベントだけの結果を合格に数�
 | T3 | セルを選び、ビジュアル編集のみで行の上下・列の左右への挿入と選択行・列の削除を行い、入力を続ける | 対象の表だけを変更し、既存の見出し・本文・書式・前後の段落を保持する。3回のHTML往復と保存・再読込後に期待JSON・HTMLが一致する |
 | T4 | 編集位置を別のセル・表・通常段落に移し、キーボード操作、Undo/Redo、残り1行・1列の削除制限を確認する | 選択に応じて対象が切り替わる。最後の行・列は削除できず、1操作単位で取り消せる。375pxでも全操作に到達でき、axeの新規serious・critical違反は0件 |
 
-**採否の読み方** 今回の隔離試作では S1〜S4、H1〜H6、U1、T1〜T4 の両エンジンでの合格を技術判定に用いる。I1〜I5 の実機入力品質は未判定のまま採否レビューに明記する。データ欠落・誤送信・未検証内容の表示・権限境界への影響を含め、必須条件に失敗したら採用を見送り、修正後に該当試験と往復試験を再実施する。必須環境の欠落や証跡不足は保留。失敗・保留も検証結果として残す。
+### 選択書式と段落移動（F1・D1）
+
+| ID | 操作 | 合格条件 |
+|---|---|---|
+| F1 | 文字を選択し、選択位置のメニューで太字・斜体・インラインコードを切り替える | 選択範囲だけに適用し、選択解除・ソース切替で閉じる。各アイコンに日本語の操作名がある。表の既存操作も維持し、HTML3往復・保存・再読込で内容と書式が一致する |
+| D1 | 本文直下の段落をハンドルで上下にドラッグし、キーボードでも移動・取消を操作する | 段落を文書単位で移動し、書式・表・リストの内容を保持する。移動はUndo/Redoできる。画面の操作部品はHTMLに混入せず、両エンジンでHTML3往復・再読込後も順序が一致する |
+
+**採否の読み方** 今回の隔離試作では S1〜S4、H1〜H6、U1、T1〜T4、F1・D1 の両エンジンでの合格を技術判定に用いる。I1〜I5 の実機入力品質は未判定のまま採否レビューに明記する。データ欠落・誤送信・未検証内容の表示・権限境界への影響を含め、必須条件に失敗したら採用を見送り、修正後に該当試験と往復試験を再実施する。必須環境の欠落や証跡不足は保留。失敗・保留も検証結果として残す。
 
 ## 8. Verification and Evidence
 
@@ -195,3 +202,9 @@ Migrationなし。試作を停止して隔離作業領域を破棄できる。�
 - 隔離試作 `d9a2593`。対象は `prototype/article-table.js`、`table-controls.jsx`、`app/page.jsx`、`app/style.css`、`verify.mjs`、`verify-table-edit.mjs`、本WP・ADR案・Manifestおよび日時別Evidence。選択セルと操作ボタンはエディタ内だけに表示する。
 - 試作で `NEXT_TELEMETRY_DISABLED=1 npm run build`、`CHROME_CHANNEL=chrome npm run verify -- ../20261120-1250`。H1〜H6、S1〜S4、U1、T1〜T4はChromium・WebKit各15件が合格。T3は6操作・HTML3往復・保存再読込、T4は複数表での選択・キーボード入力・Undo/Redo・削除制限を実測。両幅の画面とaxe結果を保存した。ルートで `npm run check:all` を実施。[実行記録・結果・画面](../../../../evidence/WP-P3-KNWUI-061/20261120-1250/README.md)
 - Migration・依存追加なし。セキュリティ影響なし。表の保存形式・HTML許可範囲・サーバー検証の変更なし。切戻しは直前の表対応版を再ビルドし、既存形式の下書きを読み込む。実機IMEはスキップ・未判定、製品への採否は引き続き人間レビュー待ち。
+
+### 選択書式・段落移動・アイコン（2026-11-21）
+
+- 試作 `39fb4a1`。変更は `prototype/app/{page.jsx,style.css}`、`icon.jsx`、`public/editor-icons.svg`、`selection-menu.jsx`、`paragraph-handles.jsx`、`table-controls.jsx`、`slash-commands.js`、`verify-editor-tools.mjs`、`verify.mjs`、本WP・Manifestと日時別Evidence。
+- 試作で `NEXT_TELEMETRY_DISABLED=1 npm run build`、`CHROME_CHANNEL=chrome npm run verify -- ../20261121-0855`。H1〜H6、U1、S1〜S4、T1〜T4、F1、D1はChromium・WebKitで各17件合格。F1は選択書式と表アイコン、D1はポインターとキーボードによる段落移動・履歴・取消を確認した。両方でHTML3往復と保存・再読込後を手書きの期待値と照合した。[検証表・画面](../../../../evidence/WP-P3-KNWUI-061/20261121-0855/README.md)
+- Migration・依存追加なし。セキュリティ影響なし。段落移動はエディタ内の既存ノードを使う。HTML許可範囲・保存形式は同じ。直前の表編集版を再ビルドして切り戻せる。I1〜I5実機はスキップ・未判定、製品採否の人間レビューは未決。
