@@ -5,7 +5,7 @@ title: "SOLVI Vault Manifest"
 category: "ROOT"
 type: "manifest"
 status: "accepted"
-version: "0.15.29"
+version: "0.15.30"
 created: "2026-07-27"
 updated: "2026-11-21"
 owner: "SOLVI Product Team"
@@ -41,7 +41,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | Markdown | 339 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,456,974 bytes |
+| 合計サイズ | 8,458,151 bytes |
 
 ## ファイル一覧
 
@@ -239,7 +239,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNW-001.md` | 2741 | `f001d2c24099e5178b4220ccc516568ca35531cff896bf6094dbda64c2881942` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-059.md` | 9688 | `125c2f1c7d1b18f318ed6bbe2159807b08382ceaee5f75c52a967e133d57e238` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-060.md` | 8377 | `68bb6fcc1a02503d5bf5257c313058cf798c0b2adf8dcac4b6b79eb585cee477` |
-| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-061.md` | 30830 | `c9fa6588dbdff61433bf5d2c99b524b5455a28aa4e255b6f7e4876f280311e76` |
+| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-061.md` | 31795 | `e76bf760b42c9dd584a66d929d4d182c9b8c12b28b6a585e511632c9f3f2c06f` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-LINK-003.md` | 2680 | `698b45699928c6ecd0bbc51cc653d82aa09564026cad7c70afd05e2035ed9557` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-MIG-005.md` | 2735 | `82bac58cf9fec6cff161fddb40115ff3b48970598ba1880b3549742dd87af921` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-SRCH-002.md` | 2711 | `a41a8720219a21b2c186a909828ced566eeff724216f32697d2c4009709b15ef` |
@@ -291,7 +291,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P9_Migration/WP-P9-MIG-001.md` | 2851 | `31269f5e476a248f577fee1dbf76cce7fc248965bfe102e1c4f2b61b18174584` |
 | `06_WorkPackages/P9_Migration/WP-P9-OPS-003.md` | 2795 | `ba0d5f4cee187b712a86b1600101da9bd2ffc34856337658d1461501f6572d46` |
 | `06_WorkPackages/P9_Migration/WP-P9-PAR-002.md` | 2746 | `e770e305931119ce830c5f10f279122f0751b5102ddecf15217e0ba3ea0d89db` |
-| `07_ADR/07.0_ADR_Index.md` | 7547 | `516a26a56835cf62bd8d1f03529d70e7dc879403de57be9ffec2bb6680c80538` |
+| `07_ADR/07.0_ADR_Index.md` | 7555 | `1eae60eff72b44ec1a334078693529163beaa2802bef17313f2f58465157c417` |
 | `07_ADR/ADR-0001_Modular_Monolith_First.md` | 3381 | `fa08e6ec693de5fe82995b0e944504de53dfd88f380cb8c9d45c40ea88229259` |
 | `07_ADR/ADR-0002_TypeScript_Core_and_Python_AI.md` | 2443 | `e5cc4bbfd293d3b30cd0f87aba7607a7b07181f7db3df5f771f31ece70559f66` |
 | `07_ADR/ADR-0003_PostgreSQL_System_of_Record.md` | 3047 | `d9450004d8efc3cf8f341e12db3677e9f36043cb7b88a5c8ec41a5e6a84468cd` |
@@ -321,7 +321,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `07_ADR/ADR-0027_Browser_Security_Headers.md` | 13392 | `947f4403b740ffb1dba1a1f4b9f4d38724b9ead574ac72fff743edb8c6b8e245` |
 | `07_ADR/ADR-0028_Local_Object_Storage_Replacement.md` | 9826 | `6f0c03c9efbade5cdc666c0cb5000753452bdc54fbaa4561cb8d3d48f8873e45` |
 | `07_ADR/ADR-0029_CSP_Attachment_Upload_Origin.md` | 12589 | `ff4175bbf0f3f1e28269fbb143c9292a17c104c33a7f13718cf8e104ca30f063` |
-| `07_ADR/ADR-0030_Knowledge_Rich_Text_Editing.md` | 10990 | `2f2055c80cb82a0aea56e8df25730d1cd4f5b2ef46499125934ffdec99fd21c9` |
+| `07_ADR/ADR-0030_Knowledge_Rich_Text_Editing.md` | 11194 | `87aa36134a4da37b910414189adbf880544ae21250da4863c38fc556b3dbfb17` |
 | `08_Runbooks/08.10_Audit_Export.md` | 1469 | `bb53a1a948cd80930b2c54fc35fa61cfde15402be7fe1343fe79b323fe93785a` |
 | `08_Runbooks/08.11_Data_Reconciliation.md` | 1469 | `66e555c4385a67399c03768b05450f30a69ae382b54ae23db9b4dfe526ef49ab` |
 | `08_Runbooks/08.12_Security_Incident.md` | 1502 | `073b4046e12371a776cfa1d45ce7f2f3cc9563e2755dfcabc1d8a1398b9743c6` |

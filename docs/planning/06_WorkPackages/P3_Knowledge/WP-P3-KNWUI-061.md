@@ -5,7 +5,7 @@ title: "Tiptap 3による記事編集の採用検証"
 category: "06_WorkPackages"
 type: "work-package"
 status: "baseline"
-version: "0.9.0"
+version: "0.9.1"
 created: "2026-11-20"
 updated: "2026-11-21"
 owner: "SOLVI Product Team"
@@ -215,3 +215,10 @@ Migrationなし。試作を停止して隔離作業領域を破棄できる。�
 - 隔離試作 `22316b4`。変更は `prototype/block-handles.jsx`（旧 `paragraph-handles.jsx`）、`app/page.jsx`、`app/style.css`、`verify-editor-tools.mjs`、`verify.mjs`、本WP・Manifestと日時別Evidence。
 - 試作で `NEXT_TELEMETRY_DISABLED=1 npm run build`、`CHROME_CHANNEL=chrome npm run verify -- ../20261121-0927`。D2の全対象を両エンジンでドラッグし、各移動の文書・HTML・編集位置が一致。取消・履歴・HTML3往復・保存再読込に合格。H1〜H6、U1、S1〜S4、T1〜T4、F1、D1も両エンジンで合格。[結果と画面](../../../../evidence/WP-P3-KNWUI-061/20261121-0927/README.md)
 - 依存追加・Migrationなし。セキュリティ影響なし。既存の文書ノードを並べ替え、保存形式とHTML許可範囲を維持した。切戻しは直前の段落ハンドル版を再ビルドする。実機IMEはスキップ・未判定、製品採否の人間レビューは未決。
+
+### 利用者の受入と製品統合前の照合（2026-11-21）
+
+利用者が操作仕様を受け入れ、SOLVIへの組み込みを依頼した。採用対象は `22316b4`。Security Reviewerの判断は未記録。既存の試作向け依存承認と今回の製品化依頼を区別して記録する。
+
+- 製品のWeb workspaceの依存解決を一時コピーで実測。54パスが増え、既存版変更0件。製品依存の監査は前後とも0件。実行コマンド、ライセンス、版別保存・復元・表示経路は[製品統合前確認](../../../../evidence/WP-P3-KNWUI-061/20261121-0935/README.md)に記録した。
+- 本WP・ADR案・ADR索引・Manifest・Evidenceを更新した。技術試験の記録はH1〜H6、U1、S1〜S4、T1〜T4、F1、D1、D2。実機IMEは未判定。今回は製品コード・Migration・依存変更なし。製品側の保存・互換性およびセキュリティレビューを後続で扱う。

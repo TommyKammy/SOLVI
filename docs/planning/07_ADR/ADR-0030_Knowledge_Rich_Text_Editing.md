@@ -5,9 +5,9 @@ title: "Tiptap 3によるナレッジ記事の編集と本文形式"
 category: "07_ADR"
 type: "adr"
 status: "draft"
-version: "0.4.1"
+version: "0.5.0"
 created: "2026-11-20"
-updated: "2026-11-20"
+updated: "2026-11-21"
 owner: "SOLVI Product Team"
 tags: ["adr", "knowledge", "editor", "security"]
 source_of_truth: false
@@ -18,7 +18,7 @@ implementation_status: "not-started"
 
 ## Status
 
-**提案・採用保留（2026-11-20）**。選定検証は [[WP-P3-KNWUI-061]]。Product OwnerとSecurity ReviewerがIME実機試験のスキップ記録・表の検証結果・依存・HTMLの信頼境界を確認して採否を記録する。Supersedes / Superseded by はともになし。
+**利用者による操作仕様の受入済み、セキュリティの採否レビュー待ち（2026-11-21）**。利用者は試作の実装を受け入れ、SOLVIへの製品統合を依頼した。対象は試作ソース `22316b4`。日本語IMEの実機結果はスキップ・未判定。Security Reviewerによる判断と本文形式の採否確定は未記録。[製品依存と保存経路のレビュー資料](../../../evidence/WP-P3-KNWUI-061/20261121-0935/README.md)
 
 ## Context
 
@@ -64,7 +64,7 @@ implementation_status: "not-started"
 
 ## Verification
 
-判定表と必須環境は [[WP-P3-KNWUI-061]] §7、証跡は同§8を参照する。H1〜H6、U1、S1〜S4、T1〜T4がすべて基準を満たし、人間が証跡を確認した場合に採用を決定できる。入力欠落、意図しない保存、無効なソースの黙示的な適用は見送り。I1〜I5は利用者の判断でスキップし、実機品質は未判定として扱う。採否の記録には試作の固定版・実施環境・失敗したケース・証跡・判定者・日付を添える。
+判定表と必須環境は [[WP-P3-KNWUI-061]] §7、証跡は同§8を参照する。H1〜H6、U1、S1〜S4、T1〜T4、F1・D1・D2がすべて基準を満たし、人間が証跡を確認した場合に採用を決定できる。入力欠落、意図しない保存、無効なソースの黙示的な適用は見送り。I1〜I5は利用者の判断でスキップし、実機品質は未判定として扱う。採否の記録には試作の固定版・実施環境・失敗したケース・証跡・判定者・日付を添える。
 
 隔離試作 `cc1319e` でH1〜H6はChromium・WebKitとも合格した。U1も両エンジンで通過した。I1〜I4は必須3環境の実機証跡が未取得で、執筆担当・Security Reviewerの確認が残る。依存監査でNext.js／PostCSSの指摘も記録した。[検証記録と実機確認票](../../../evidence/WP-P3-KNWUI-061/20261120-0944/README.md)
 
