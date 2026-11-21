@@ -218,12 +218,12 @@ button:disabled {
 .move-actions .icon-action {
   border-color: transparent;
 }
-.paragraph-tools {
+.block-tools {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.paragraph-handle {
+.block-handle {
   position: absolute;
   left: 0.35rem;
   z-index: 2;

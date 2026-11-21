@@ -1,8 +1,27 @@
 'use client';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { closeHistory } from '@tiptap/pm/history';
-import { TextSelection } from '@tiptap/pm/state';
+import { Selection } from '@tiptap/pm/state';
 import { ActionButton, Icon } from './icon';
+
+function blockLabel(node) {
+  switch (node?.type.name) {
+    case 'paragraph':
+      return '段落';
+    case 'heading':
+      return '見出し' + node.attrs.level;
+    case 'bulletList':
+      return '箇条書き';
+    case 'orderedList':
+      return '番号付き手順';
+    case 'codeBlock':
+      return 'コードブロック';
+    case 'table':
+      return '表';
+    default:
+      return null;
+  }
+}
 
 // Measure actual top-level node views. View-only widgets are not document blocks.
 function layout(editor) {
@@ -10,12 +29,12 @@ function layout(editor) {
   const blocks = [];
   editor.state.doc.forEach((node, pos, index) => {
     const rect = editor.view.nodeDOM(pos).getBoundingClientRect();
-    blocks.push({ index, pos, node, top: rect.top - origin, height: rect.height });
+    blocks.push({ index, label: blockLabel(node), top: rect.top - origin, height: rect.height });
   });
   return blocks;
 }
 
-export function ParagraphHandles({ editor }) {
+export function BlockHandles({ editor }) {
   const [blocks, setBlocks] = useState([]);
   const [line, setLine] = useState(null);
   const [open, setOpen] = useState(null);
@@ -58,28 +77,29 @@ export function ParagraphHandles({ editor }) {
 
   function move(index, boundary) {
     const { doc, tr } = editor.state;
+    const block = doc.maybeChild(index);
+    const label = blockLabel(block);
     if (
       !editor.isEditable ||
       editor.view.composing ||
-      doc.maybeChild(index)?.type.name !== 'paragraph' ||
+      !label ||
       boundary < 0 ||
       boundary > doc.childCount ||
       boundary === index ||
       boundary === index + 1
     )
       return;
-    const paragraph = doc.child(index);
     const root = doc.resolve(0);
     const from = root.posAtIndex(index);
     const target = root.posAtIndex(boundary);
-    closeHistory(tr).delete(from, from + paragraph.nodeSize);
+    closeHistory(tr).delete(from, from + block.nodeSize);
     const destination = tr.mapping.map(target);
-    tr.insert(destination, paragraph);
-    tr.setSelection(TextSelection.create(tr.doc, destination + 1));
+    tr.insert(destination, block);
+    tr.setSelection(Selection.near(tr.doc.resolve(destination + 1)));
     editor.view.dispatch(tr.scrollIntoView());
     editor.view.dispatch(closeHistory(editor.state.tr));
     editor.view.focus();
-    setMessage('段落を' + (boundary > index ? boundary : boundary + 1) + '番目に移動しました');
+    setMessage(label + 'を' + (boundary > index ? boundary : boundary + 1) + '番目に移動しました');
   }
   function dragStart(e, index) {
     if (!e.isPrimary || e.button !== 0 || editor.view.composing) return;
@@ -120,17 +140,17 @@ export function ParagraphHandles({ editor }) {
     if (g.dragging && spot && g.doc === editor.state.doc) move(g.index, spot.index);
   }
   return (
-    <div className="paragraph-tools" ref={panel}>
+    <div className="block-tools" ref={panel}>
       {blocks.length > 1 &&
         blocks
-          .filter((b) => b.node.type.name === 'paragraph')
-          .map(({ index, top }) => (
-            <div className="paragraph-handle" key={index} style={{ top }}>
+          .filter((b) => b.label)
+          .map(({ index, top, label }) => (
+            <div className="block-handle" key={index} style={{ top }}>
               <button
                 type="button"
                 className="grip"
-                title="段落を移動"
-                aria-label={`${index + 1}番目のブロックの段落を移動`}
+                title={label + 'を移動'}
+                aria-label={`${index + 1}番目のブロックの${label}を移動`}
                 aria-expanded={open === index}
                 onPointerDown={(e) => dragStart(e, index)}
                 onPointerMove={dragMove}
@@ -149,16 +169,16 @@ export function ParagraphHandles({ editor }) {
                 <Icon name="grip" />
               </button>
               {open === index && (
-                <div className="move-actions" role="group" aria-label="段落の移動先">
+                <div className="move-actions" role="group" aria-label={label + 'の移動先'}>
                   <ActionButton
                     icon="up"
-                    label="段落を上へ移動"
+                    label={label + 'を上へ移動'}
                     disabled={index === 0}
                     onClick={() => move(index, index - 1)}
                   />
                   <ActionButton
                     icon="down"
-                    label="段落を下へ移動"
+                    label={label + 'を下へ移動'}
                     disabled={index === blocks.length - 1}
                     onClick={() => move(index, index + 2)}
                   />

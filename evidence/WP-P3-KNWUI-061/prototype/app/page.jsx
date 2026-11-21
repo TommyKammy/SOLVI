@@ -8,7 +8,7 @@ import { cases, readTrial } from '../ime-trials';
 import { TrialInstructions, TrialRecord } from '../ime-panel';
 import { ActionButton } from '../icon';
 import { SelectionMenu } from '../selection-menu';
-import { ParagraphHandles } from '../paragraph-handles';
+import { BlockHandles } from '../block-handles';
 import { InsertTableButton, TableControls } from '../table-controls';
 import { importHTML } from '../html';
 
@@ -259,7 +259,7 @@ export default function Page() {
             <p id="slash-hint">段落の先頭で / を入力すると、見出し・手順・表などを選べます。</p>
             <div className="editor-surface">
               {editor && ready && !pending && source === null && (
-                <ParagraphHandles editor={editor} />
+                <BlockHandles editor={editor} />
               )}
               <EditorContent editor={editor} />
               {editor && ready && !pending && source === null && <SelectionMenu editor={editor} />}

@@ -422,4 +422,4 @@ try {
   await write('results.json', results);
 }
 console.log(results.map((r) => r.engine + ' ' + r.id + ' ' + r.result).join('\n'));
-if (results.length !== 34 || results.some((r) => r.result !== 'PASS')) process.exitCode = 1;
+if (results.length !== 36 || results.some((r) => r.result !== 'PASS')) process.exitCode = 1;
