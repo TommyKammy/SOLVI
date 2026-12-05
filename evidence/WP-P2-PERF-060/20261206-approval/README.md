@@ -45,6 +45,9 @@ search-static: valid=true; cleanup=true; adoption=false
 - `success=true`, `cleanup.success=true`, `authorizationAdoption=false`, `adoptionEstablished=false`
 - 所要: 約 3.5 秒(解析本体)。ビルドと DB 準備を含む総時間は約 5 分。
 
+実行レポートは `run/report.json`(ハーネスの出力先は `evidence/WP-P2-PERF-053/<run>` に限られるため、
+実行後に本ディレクトリへ写した。`run/fixture-definition.json` も同じ)。
+
 **注記(環境)**: このホストは arm64 のため、固定 digest(amd64)の PostgreSQL は
 `DOCKER_DEFAULT_PLATFORM=linux/amd64` で実行する。また後片付けは `ps`/`lsof` でプロセス停止を
 確認するため、`ps` を拒否する sandbox では `cleanup=false` になる(証明そのものは成功していても
