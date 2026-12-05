@@ -140,4 +140,17 @@ aliases: ["WP-P1-AUD-030"]
 
 | Date | Actor | Commit/PR | Result | Evidence | Notes |
 |---|---|---|---|---|---|
-| 2026-12-05 | lead (DeepSeek Harness) | (未コミット) | Review | `evidence/WP-P1-AUD-030/` | 起票。実装は別ブランチ |
+| 2026-12-05 | lead (DeepSeek Harness) | 起票 | Review | `evidence/WP-P1-DEV-029/20261205-1647/README.md` | ガバナンスバッチ2で起票 |
+| 2026-12-05 | lead (DeepSeek Harness) | (本ブランチ) | Review | `evidence/WP-P1-AUD-030/20261205-1650/README.md` | 下記 |
+
+### 2026-12-05 実装(Review 待ち)
+
+**変更ファイル**: `denial-recorder.ts`(接続失敗の取扱い・例外を外へ出さない・stage 通知)、`main.ts`(onError の配線、ログとメトリクス)、`metrics.ts`(`solvi.audit.denial_write_failures` と `recordDenialAuditFailure`)、`tests/unit/denial-recorder.test.ts`(6ケース)。
+
+**Migration**: なし。rollback は PR の revert。
+
+**検証**: `npx vitest run tests/unit/denial-recorder.test.ts` 6 passed、`npx vitest run tests/unit` 124 files / 4924 passed / 26 skipped、`npm run typecheck` exit 0、`npm run check:architecture` exit 0、`node tools/check_unwired.mjs` exit 0、`node tools/check_no_skipped_tests.mjs` exit 0、変更4ファイルの eslint exit 0。
+
+**セキュリティ影響**: 監査の観測性向上(権限は増えない)。秘密・個人情報はログ属性に載せない。人間のレビューが必要。
+
+**未解決事項**: 拒否監査失敗時の意味論は ADR 未決(§5)。Prometheus 未接続のためカウンタの実在確認は静的のみ。監視ダッシュボード・アラートは別PR。
