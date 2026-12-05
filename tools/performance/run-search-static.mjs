@@ -9,8 +9,9 @@ import { prepareOutput, finalizeReport } from './run-baseline.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const workPackage = 'WP-P2-PERF-053';
-const corpusPath = 'evidence/WP-P2-PERF-053/20261006-approval/corpus.json';
-const corpusSha256 = '3bc3df525b34729cf43bc16f33048719261f4016b6c979d026ab22b77b4a75ee';
+// WP-P2-PERF-060 で現行コミット基準に取り直した承認入力(DEC-009 の置き換え側)。
+const corpusPath = 'evidence/WP-P2-PERF-060/20261206-approval/corpus.json';
+const corpusSha256 = 'bfb7a59270bc187d4aa50bc4d5d75bb3bf586b11f43bf54e424b9f20eddbc746';
 const optionNames = new Set(['output', 'exercise-cleanup']);
 const codes = new Set([
   'UNKNOWN_ARGUMENT',
@@ -68,9 +69,12 @@ const safeCode = (error) => (codes.has(error?.message) ? error.message : 'STATIC
  * 差し替え可能なのは検査のためだけであり、production の既定値はここに固定する。
  */
 export const STATIC_APPROVAL = Object.freeze({
-  inputsPath: 'evidence/WP-P2-PERF-053/20261006-approval/inputs.json',
-  inputsSha256: '4fc403c324d5ab3c716e3cf4a6f8579131ba4f1350cdbbc95468a49abc1d7403',
-  excludedEvidencePaths: Object.freeze(['evidence/WP-P2-PERF-053']),
+  inputsPath: 'evidence/WP-P2-PERF-060/20261206-approval/inputs.json',
+  inputsSha256: 'a98e4fa6a219d37311114a104400cd9a3c3ef2c330cab62700186541586160df',
+  excludedEvidencePaths: Object.freeze([
+    'evidence/WP-P2-PERF-053',
+    'evidence/WP-P2-PERF-060/20261206-approval',
+  ]),
 });
 
 /**

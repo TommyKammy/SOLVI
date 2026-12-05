@@ -103,7 +103,8 @@ export const SEARCH_STATIC_BASIS = Object.freeze({
   sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
   sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
   approvedSha256: '8b638fc7194849ba8cbe682423f8c100f9b96ca28e64bc3472f6ef22cf4691f5',
-  approved: false,
+  // 2026-12-06: PO が新しい承認入力(evidence/WP-P2-PERF-060/20261206-approval)を承認した。
+  approved: true,
 });
 export const DIRECTORY_SECURITY_FILES = Object.freeze([
   'tests/security/user-admin.test.ts',
@@ -171,16 +172,16 @@ export function assertSearch049ProductSource(source) {
  * 一致しても承認が済んでいなければ `SEARCH_STATIC_BASIS_NOT_APPROVED` で止める。
  * **一致しないまま走らせない** — 測った実装と承認した実装を食い違わせない。
  */
-export function assertSearchStaticBasis(source) {
+export function assertSearchStaticBasis(source, basis = SEARCH_STATIC_BASIS) {
   check(
     (typeof source === 'string' || Buffer.isBuffer(source)) &&
-      digest(source) === SEARCH_STATIC_BASIS.sourceSha256,
+      digest(source) === basis.sourceSha256,
     'SEARCH_STATIC_BASIS_MISMATCH',
   );
-  check(SEARCH_STATIC_BASIS.approved, 'SEARCH_STATIC_BASIS_NOT_APPROVED');
+  check(basis.approved, 'SEARCH_STATIC_BASIS_NOT_APPROVED');
   return {
-    sourcePath: SEARCH_STATIC_BASIS.sourcePath,
-    sha256: SEARCH_STATIC_BASIS.sourceSha256,
+    sourcePath: basis.sourcePath,
+    sha256: basis.sourceSha256,
     approved: true,
   };
 }

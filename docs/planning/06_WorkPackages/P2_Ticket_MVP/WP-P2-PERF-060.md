@@ -11,7 +11,7 @@ updated: "2026-12-06"
 owner: "SOLVI Product Team"
 tags: ["workpackage", "p2"]
 source_of_truth: true
-implementation_status: "in-progress"
+implementation_status: "review"
 story_points: 8
 risk: "medium"
 workstream: "PERF"
@@ -78,10 +78,10 @@ requirement_ids: ["NFR-PERF-001", "NFR-PERF-002"]
 
 ## 7. Acceptance Criteria
 
-1. `tests/unit/performance-runtime.test.ts` と `tests/unit/performance-search-static-cli.test.ts` に DEC-009 の `SKIP-UNTIL` が1件も残らない。
-2. 両テストファイルが CI の単体テストで全件通る(shallow clone でも通る。`git show` で過去のコミットを読まない)。
-3. 固定した基準のバイト列は sha256 で照合され、1バイトでも変われば失敗する検査が残っている。
-4. 新しい承認入力は人間が承認し、その記録が `evidence/WP-P2-PERF-060/` にある。
+1. [x] `tests/unit/performance-runtime.test.ts` と `tests/unit/performance-search-static-cli.test.ts` に DEC-009 の `SKIP-UNTIL` が1件も残らない。(`check:skips` → skip 0件)
+2. [x] 両テストファイルが CI の単体テストで全件通る(shallow clone でも通る。`git show` で過去のコミットを読まない)。(`readBaselineFixture` が fixture を読む)
+3. [x] 固定した基準のバイト列は sha256 で照合され、1バイトでも変われば失敗する検査が残っている。(`compilePinnedTicketQuery` と `assertSearchStaticBasis`)
+4. [x] 新しい承認入力は人間が承認し、その記録が `evidence/WP-P2-PERF-060/` にある。(`20261206-approval/README.md`、2026-12-06 Product Owner)
 
 ## 8. Verification and Evidence
 
@@ -110,10 +110,10 @@ WP-P2-PERF-060だけを実装してください。製品コードは変更しな
 
 ## 12. Definition of Done
 
-- [ ] §7をすべて満たす
-- [ ] §8のEvidenceを保存した
-- [ ] WP台帳・RTM・Decision Register・MANIFESTを更新した
-- [ ] Execution Logへ追記した
+- [x] §7をすべて満たす
+- [x] §8のEvidenceを保存した(`evidence/WP-P2-PERF-060/20261206-0630/` と `20261206-approval/`)
+- [x] WP台帳・RTM・Decision Register・MANIFESTを更新した(DEC-009 に完了を追記)
+- [x] Execution Logへ追記した
 
 ## 13. Execution Log
 
@@ -180,9 +180,26 @@ pin するのは fixture のバイト列である。
 **検証**: `npx vitest run tests/unit` → 128 files / **5025 passed / 0 skipped**。
 `npm run typecheck` / `npm run lint` / `npm run format:check` / `npm run check:all` → 成功。
 
-**残り(第3段)**: WP053 の**production 承認入力**の再作成。失われた承認のパスとハッシュ
-(`STATIC_APPROVAL`)は据え置いており、実物のファイルは存在しないままである。
-現行コミット基準で corpus(32 documents / 32 keywords / 10 pairs)・12 sources・evidence 在庫を作り、
-実際に静的実行を1回通して検証したうえで PO の承認を得る必要がある。
-それまでは `SEARCH_STATIC_BASIS.approved` を true にしない(測定の前提が承認されていない)。
+### 2026-12-06 実装(第3段: WP053 の承認入力の再作成と実測)
+
+**完了**:
+
+- `tools/performance/build-search-static-approval.mjs` を追加した。現行コミットから
+  corpus(32 documents / 32 keywords / 10 additionalPairs)・12 sources・rules・evidence 在庫を
+  **決定的に**生成し、`evidence/WP-P2-PERF-060/20261206-approval/` に置く。
+- `run-search-static.mjs` の `corpusPath` / `corpusSha256` / `STATIC_APPROVAL` を新しい承認へ向けた。
+  承認ディレクトリを evidence 在庫の除外に加え、承認の生成物が自分自身を無効にしないようにした。
+- `SEARCH_STATIC_BASIS.approved` を **true** にした(PO 承認済み)。承認が無い場合に止まる経路は
+  `assertSearchStaticBasis(source, basis)` の差し替えで検査として残している。
+- **実測**: 新しい承認で静的証明を通した。
+  ```text
+  search-static: valid=true; cleanup=true; adoption=false
+  corpus: matrix 1,024 / additional 10 / boundary 5
+  native 57 / boundaries 8 / plans 5 / read-only contexts 19
+  ```
+- 承認記録: `evidence/WP-P2-PERF-060/20261206-approval/README.md`(生成物のハッシュと実測結果)。
+
+**§7 Acceptance Criteria**: 1〜4 を満たした(下表)。
+
+**残り**: なし。
 

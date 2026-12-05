@@ -1,0 +1,52 @@
+{
+  "sourceArtifacts": [
+    {
+      "path": "services/api/src/modules/ticket/ticket-query.ts",
+      "sha256": "c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551"
+    },
+    {
+      "path": "services/api/src/modules/ticket/ticket-visibility-policy.ts",
+      "sha256": "776906ac5e9677fde31bfb08221e9da22b104578dcf65d0c8327f91e0da4f8ec"
+    },
+    {
+      "path": "services/api/src/modules/ticket/ticket.service.ts",
+      "sha256": "c7fc521e9379cad4dc42e5b46396db98377b9d2c6cf313f1d6f05e67d14a69b1"
+    },
+    {
+      "path": "services/api/src/modules/ticket/relation.service.ts",
+      "sha256": "74a2f485f0405f31f99affd052c377f41394a63edcafc8347bab8eddbac0f9ee"
+    },
+    {
+      "path": "services/api/src/modules/ticket/collaboration.service.ts",
+      "sha256": "7e9c794d4ca48cc42a08c5407fda3eaf0f8bafa33b52f272f9a53d740fd5b4a8"
+    },
+    {
+      "path": "services/api/src/modules/ticket/overview-query.ts",
+      "sha256": "5ec012d6860731865f21bc0e871c2aab2200b098cbe06fa5ce969040ebbb0eda"
+    },
+    {
+      "path": "services/api/src/common/authz/authz.ts",
+      "sha256": "2961116e269113f5be1cb25c2c683e61938d9c7ebc1adcd1076f0439319342bf"
+    },
+    {
+      "path": "db/migrations/0008_search_and_sla.sql",
+      "sha256": "6a04e5eb8270dbfbbb21def210bc6dce6d80dcdbac60540e491fd89d5283a485"
+    },
+    {
+      "path": "tools/performance/search-static-analysis.mjs",
+      "sha256": "3ff55e29680986f31cddd717cc6108057e527d1d11d6747b1a620d27a3ea20c0"
+    },
+    {
+      "path": "tools/performance/runtime.mjs",
+      "sha256": "4231896243b68f54b32e640bb81b6a451b427105e293d308237ed071eade5f64"
+    },
+    {
+      "path": "tools/performance/run-baseline.mjs",
+      "sha256": "6a99fcdaead93bfa952bb93cb6024cbb62ab0f6e58dfed32bc5ec689466248be"
+    },
+    {
+      "path": "packages/shared/src/ticket/state-machine.ts",
+      "sha256": "f761ec97aee98aa2d4cc2d972e309fcc95e6140de6402c6af56deafc7e80fad3"
+    }
+  ]
+}

@@ -42,6 +42,7 @@ const {
   installLegacySearch048Query,
   installLegacySearch049Query,
   assertSearch049ProductSource,
+  assertSearchStaticBasis,
   createSearchProductSourceGuard,
   readBaselineFixture,
   parseDatabaseResources,
@@ -1711,10 +1712,15 @@ describe('WP053 fixed static preparation and reader', () => {
     expect(createHash('sha256').update(source).digest('hex')).toBe(
       SEARCH_STATIC_BASIS.sourceSha256,
     );
-    expect(SEARCH_STATIC_BASIS.approved).toBe(false);
+    expect(SEARCH_STATIC_BASIS.approved).toBe(true);
+    // 承認済みの基準は通る。承認が無い基準は同じ実装で止まる(差し替えで検査する)。
+    expect(assertSearchStaticBasis(source)).toMatchObject({ approved: true });
+    expect(() =>
+      assertSearchStaticBasis(source, { ...SEARCH_STATIC_BASIS, approved: false }),
+    ).toThrow('SEARCH_STATIC_BASIS_NOT_APPROVED');
     const readSource = vi.fn(() => source);
     const guard = createSearchProductSourceGuard('WP-P2-PERF-053', readSource);
-    expect(guard).toThrow('SEARCH_STATIC_BASIS_NOT_APPROVED');
+    expect(guard()).toMatchObject({ approved: true });
     readSource.mockReturnValue(Buffer.from('different bytes'));
     expect(guard).toThrow('SEARCH_STATIC_BASIS_MISMATCH');
   });
