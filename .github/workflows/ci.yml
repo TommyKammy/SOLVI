@@ -5,8 +5,9 @@ name: CI
 
 on:
   pull_request:
-    # ラベルの付与でも再実行する('integration' ラベルの有無を判定に使うため)。
-    types: [opened, synchronize, reopened, labeled]
+    # ラベルの付与・剥奪でも再実行する('integration' ラベルの有無を判定に使うため)。
+    # 剥奪(unlabeled)を漏らすと、例外を失ったPRに緑のチェックが残り続ける。
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
 
