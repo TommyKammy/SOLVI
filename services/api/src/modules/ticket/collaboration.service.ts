@@ -11,7 +11,9 @@ import {
   type RoleCode,
 } from '../../common/authz/authz.js';
 import {
-  generateStorageKey,
+  generateDeliveryKey,
+  generateQuarantineKey,
+  MAX_SIGNED_PUT_TTL_SECONDS,
   MAX_SIGNED_URL_TTL_SECONDS,
   type ObjectStorage,
   type SignedUrl,
@@ -105,7 +107,6 @@ export interface AddAttachmentInput {
 export interface AttachmentUploadTicket {
   attachmentId: string;
   uploadUrl: SignedUrl;
-  storageKey: string;
 }
 
 export class CollaborationService {
@@ -376,13 +377,16 @@ export class CollaborationService {
     }
 
     const id = uuidv7();
-    const storageKey = generateStorageKey();
+    // 検疫鍵(クライアントが書き込める唯一の鍵)と配信鍵を分ける(ADR-0031)。
+    // クライアントには検疫鍵も配信鍵も返さない — 返すのは検疫鍵への署名付きURLだけ。
+    const quarantineKey = generateQuarantineKey(id);
+    const deliveryKey = generateDeliveryKey(id);
 
     const { rows } = await this.client.query(
       `INSERT INTO ticket_attachment
          (id, organization_id, ticket_id, visibility, uploaded_by,
-          file_name, content_type, size_bytes, storage_key, scan_status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
+          file_name, content_type, size_bytes, storage_key, quarantine_key, scan_status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending')
        RETURNING *`,
       [
         id,
@@ -393,7 +397,8 @@ export class CollaborationService {
         validation.safeFileName,
         input.contentType,
         input.sizeBytes,
-        storageKey,
+        deliveryKey,
+        quarantineKey,
       ],
     );
 
@@ -419,8 +424,14 @@ export class CollaborationService {
     void toAttachment(rows[0]!);
     return {
       attachmentId: id,
-      storageKey,
-      uploadUrl: this.storage.presignPut(storageKey, MAX_SIGNED_URL_TTL_SECONDS, input.contentType),
+      // 署名対象に Content-Type と Content-Length を含める。申告したサイズ・種類でしか
+      // PUT できない(ADR-0031)。TTL はアップロード用の上限(300秒)に切り詰められる。
+      uploadUrl: this.storage.presignPut(
+        quarantineKey,
+        MAX_SIGNED_PUT_TTL_SECONDS,
+        input.contentType,
+        input.sizeBytes,
+      ),
     };
   }
 

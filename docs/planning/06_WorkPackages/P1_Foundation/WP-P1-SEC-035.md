@@ -57,10 +57,18 @@ aliases: ["WP-P1-SEC-035"]
 - `packages/shared/src/storage/object-storage.ts`(署名の制約)
 - `tests/security/attachment-scan.test.ts`
 - `tests/security/collaboration-routes.test.ts`
-- `tests/unit/object-storage.test.ts`(存在する場合)
+- `tests/security/collaboration.test.ts`(§4 追記。鍵と署名の表明を含むため)
+- `tests/security/object-storage.test.ts`(§4 追記。presignPut の引数変更に伴う)
+- `tests/unit/object-storage.test.ts`(新規。署名対象ヘッダーとTTLの固定)
 - `docs/planning/02_Architecture/02.5_Data_Architecture.md`(draft。列の意味を追記する場合のみ)
 - `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-SEC-035.md`
 - `evidence/WP-P1-SEC-035/`
+
+### §4 追記(2026-12-05、実装中に判明)
+
+- `tests/security/collaboration.test.ts` は鍵の生成と署名URLの表明を持っており、`generateStorageKey` の置き換えに伴って更新が必要になる。
+- `tests/security/object-storage.test.ts` は `presignPut` を直接呼ぶため、引数追加に伴って更新が必要になる。
+- 実装上の判断: **鍵に organization_id を含めない**(ADR-0031 の鍵形式から org を落とす)。既存の「キーに組織・チケットの情報を含めない」方針(T-16)と矛盾するため、安全側を採った。ADR の決定(検疫/配信の分離、書き込み可能鍵の限定)は満たす。**POの確認を要する**。
 
 ## 5. Out of Scope
 
@@ -145,4 +153,19 @@ aliases: ["WP-P1-SEC-035"]
 
 | Date | Actor | Commit/PR | Result | Evidence | Notes |
 |---|---|---|---|---|---|
-| 2026-12-05 | lead (DeepSeek Harness) | (未コミット) | Ready | `evidence/WP-P1-SEC-035/` | バッチ5で起票。実装は別ブランチ |
+| 2026-12-05 | lead (DeepSeek Harness) | 起票 | Ready | `evidence/WP-P1-DEV-034/20261205-1813/README.md` | バッチ5で起票 |
+| 2026-12-05 | lead (DeepSeek Harness) | (本ブランチ) | Review | `evidence/WP-P1-SEC-035/20261205-1826/README.md` | 下記 |
+
+### 2026-12-05 実装(Review 待ち)
+
+**変更ファイル**: `db/migrations/0044_attachment_quarantine.sql`、`packages/shared/src/storage/object-storage.ts`(鍵生成・署名ヘッダー・PUT TTL)、`services/api/src/modules/ticket/collaboration.service.ts`(検疫鍵と配信鍵の分離)、`tests/unit/object-storage.test.ts`(新規)、`tests/security/collaboration.test.ts`、`tests/security/object-storage.test.ts`、`tests/security/attachment-scan.test.ts`。
+
+**Migration**: 0044(quarantine_key, promoted_at, prefix CHECK)。rollback で列と制約を削除できることを確認。
+
+**検証**: `db:migrate` 44件、`check:rls` exit 0、`db:rollback`→`db:migrate` 成功、unit 124 files / 4923 passed、security 4 files / 88 tests passed、typecheck / check:architecture / check:unwired / check:skips / check:paths / check:workpackages すべて exit 0。SeaweedFS で長さ・種類の不一致が 403 になることを実地確認。
+
+**逸脱**: 鍵に organization_id を含めない(T-16 との整合)。§4 にテスト2ファイルを追記。いずれも PO 確認待ち。
+
+**セキュリティ影響**: クライアントが書き込める鍵を検疫領域だけに限定。署名対象に Content-Type / Content-Length を含め、実地で 403 を確認。
+
+**未解決事項**: 036/037 未着手(037 まで既存の clean 行は従来どおり配信)。ブラウザ実挙動の E2E 未実施。人間のセキュリティレビュー。

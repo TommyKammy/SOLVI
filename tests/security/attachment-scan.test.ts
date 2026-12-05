@@ -52,7 +52,12 @@ async function putAttachment(content: Buffer, fileName: string): Promise<string>
   const id = uuidv7();
   const storageKey = `attachments/test/${id}`;
 
-  const signed = storage.presignPut(storageKey, 300, 'application/octet-stream');
+  const signed = storage.presignPut(
+    storageKey,
+    300,
+    'application/octet-stream',
+    content.length,
+  );
   const uploaded = await fetch(signed.url, {
     method: 'PUT',
     body: new Uint8Array(content),

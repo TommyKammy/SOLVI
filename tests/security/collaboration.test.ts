@@ -9,7 +9,13 @@ import pg from 'pg';
 import { TicketService } from '../../services/api/src/modules/ticket/ticket.service.js';
 import { CollaborationService } from '../../services/api/src/modules/ticket/collaboration.service.js';
 import { PoolDenialRecorder } from '../../services/api/src/common/audit/denial-recorder.js';
-import { S3CompatibleStorage, MAX_SIGNED_URL_TTL_SECONDS, generateStorageKey } from '@solvi/shared';
+import {
+  S3CompatibleStorage,
+  MAX_SIGNED_PUT_TTL_SECONDS,
+  MAX_SIGNED_URL_TTL_SECONDS,
+  generateDeliveryKey,
+  generateQuarantineKey,
+} from '@solvi/shared';
 import type { AuthzContext, Principal } from '../../services/api/src/common/authz/authz.js';
 import { runWithContext, newContext } from '@solvi/shared';
 import { cleanBusinessData, cleanAuditData } from '../support/cleanup.js';
@@ -247,34 +253,69 @@ describe('添付の受け入れ検証 (FR-TKT-005 / NFR-SEC-005)', () => {
     );
     expect(result.attachmentId).toBeTruthy();
     expect(result.uploadUrl.url).toContain('X-Amz-Signature');
+
+    // ADR-0031: 検疫鍵と配信鍵を分ける。クライアントへ鍵を返さない。
+    expect(result).not.toHaveProperty('storageKey');
+    expect(result).not.toHaveProperty('quarantineKey');
+    const { rows } = await admin.query(
+      'SELECT storage_key, quarantine_key FROM ticket_attachment WHERE id = $1',
+      [result.attachmentId],
+    );
+    expect(rows[0].storage_key).toBe(generateDeliveryKey(result.attachmentId));
+    expect(rows[0].quarantine_key).toMatch(
+      new RegExp(`^quarantine/${result.attachmentId}/[0-9a-f]{32}$`),
+    );
+
+    // アップロードURLは検疫鍵に対して発行され、TTL はアップロード用の上限に切り詰められる。
+    const url = new URL(result.uploadUrl.url);
+    expect(url.pathname).toContain(`/quarantine/${result.attachmentId}/`);
+    expect(url.pathname).not.toContain('/delivery/');
+    expect(result.uploadUrl.ttlSeconds).toBeLessThanOrEqual(MAX_SIGNED_PUT_TTL_SECONDS);
+    expect(Number(url.searchParams.get('X-Amz-Expires'))).toBeLessThanOrEqual(
+      MAX_SIGNED_PUT_TTL_SECONDS,
+    );
+    // Content-Type と Content-Length が署名対象に含まれる(申告したサイズ・種類でしか PUT できない)。
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe(
+      'content-length;content-type;host',
+    );
   });
 });
 
 describe('署名付きURL (02.18 §4 / 脅威 T-16)', () => {
   it('有効期限が10分を超えない', async () => {
-    const key = generateStorageKey();
+    const key = generateQuarantineKey('00000000-0000-4000-9000-0000000000aa');
     const signed = storage.presignGet(key, 3600, 'a.png'); // 1時間を要求
     expect(signed.ttlSeconds).toBe(MAX_SIGNED_URL_TTL_SECONDS);
     expect(signed.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(601_000);
   });
 
   it('オブジェクトキーが推測不能でファイル名を含まない', () => {
-    const keys = Array.from({ length: 100 }, () => generateStorageKey());
+    const ids = Array.from({ length: 100 }, (_, i) =>
+      `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`,
+    );
+    const keys = ids.map((id) => generateQuarantineKey(id));
     expect(new Set(keys).size).toBe(100);
-    for (const key of keys) {
+    for (const [i, key] of keys.entries()) {
       expect(key).not.toContain('screenshot');
-      expect(key).toMatch(/^attachments\/\d{4}\/\d{2}\/[0-9a-f]{64}$/);
+      expect(key).toMatch(new RegExp(`^quarantine/${ids[i]}/[0-9a-f]{32}$`));
     }
+    expect(generateDeliveryKey(ids[0]!)).toBe(`delivery/${ids[0]}`);
   });
 
   it('キーに組織やチケットの情報が含まれない', () => {
-    const key = generateStorageKey();
-    expect(key).not.toContain(ORG_A);
-    expect(key).not.toContain('INC-');
+    const id = '00000000-0000-4000-9000-0000000000bb';
+    for (const key of [generateQuarantineKey(id), generateDeliveryKey(id)]) {
+      expect(key).not.toContain(ORG_A);
+      expect(key).not.toContain('INC-');
+    }
   });
 
   it('ダウンロードURLが添付として保存させる(インライン実行を避ける)', () => {
-    const signed = storage.presignGet(generateStorageKey(), 60, 'report.pdf');
+    const signed = storage.presignGet(
+      generateQuarantineKey('00000000-0000-4000-9000-0000000000cc'),
+      60,
+      'report.pdf',
+    );
     expect(decodeURIComponent(signed.url)).toContain('attachment; filename');
     expect(decodeURIComponent(signed.url)).toContain('application/octet-stream');
   });
