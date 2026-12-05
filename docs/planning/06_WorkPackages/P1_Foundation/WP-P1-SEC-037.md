@@ -56,6 +56,9 @@ aliases: ["WP-P1-SEC-037"]
 - `tests/security/attachment-delete.test.ts`
 - `tests/security/collaboration-routes.test.ts`
 - `docs/planning/08_Runbooks/`(バックフィル手順)
+- `tests/unit/attachment-backfill.test.ts`(§4 追記。順序・接続ロールの検査)
+- `docs/planning/02_Architecture/02.17_Audit_Event_Catalog.md`(§4 追記。`attachment.backfilled`)
+- `tools/check_unwired.mjs`(§4 追記。スキャン結果の書き手を2か所まで許容)
 - `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-SEC-037.md`
 - `evidence/WP-P1-SEC-037/`
 
@@ -153,3 +156,44 @@ aliases: ["WP-P1-SEC-037"]
 - tools/backfill_attachment_integrity.ts(dry-run 既定・--apply・冪等)。§4 の .mjs から .ts に変更(tsx で実行)。
 - Runbook: 08.14_Attachment_Integrity_Backfill。
 - 検証: 添付関連5ファイル・105テスト通過。バックフィルの dry-run は実DBで0件を確認(新規DBのため)。
+
+### 2026-12-05 Codex レビュー1回目への対応(WP-P1-SEC-037)
+
+- **バックフィルの原子性(AGENTS.md §1.7)。** 状態の更新と監査の記録を1つの
+  トランザクションにした。監査のINSERTが失敗すれば `failed` への遷移も戻る。
+  成功側も `attachment.backfilled` を同じトランザクションで記録する(§6 の未実装分)。
+  UPDATE は `scan_status = 'clean'` を条件にするため、再実行で監査を二重に書かない。
+- **接続の関門。** `DATABASE_ADMIN_URL` を必須にし(アプリロールへの暗黙のフォールバックを
+  廃止)、実行前に `pg_roles` で `rolsuper` / `rolbypassrls` を確かめる。
+  越えられないロールは**何も書かずに終了コード2**。越えられないまま実行すると
+  「対象0件」を成功として報告し、未処理の clean 行が残って 0045 が落ちる。
+- **削除と昇格の直列化。** `deleteAttachment` がスキャナと同じ助言ロック
+  (`hashtextextended('attachment:' || $1::uuid::text, 0)`)をトランザクション内で取る。
+  実体の削除から監査の記録までが1つの区間になり、走査中のスキャナは
+  `deleted_at` を見て昇格を取りやめる。
+- **監査カタログ。** `attachment.backfilled` を 02.17 に追記(§4 追記)。
+- **重複した書き手の整理。** `check:unwired` の「添付のスキャン結果の書き込み」を
+  2か所(オンラインのスキャナ/オフラインのバックフィル)まで許容するよう更新(§4 追記)。
+  3か所以上に増えれば落ちる。
+- 変更ファイル: `tools/backfill_attachment_integrity.ts` /
+  `services/api/src/modules/ticket/collaboration.service.ts` /
+  `tests/security/attachment-delete.test.ts` / `tests/unit/attachment-backfill.test.ts` /
+  `docs/planning/02_Architecture/02.17_Audit_Event_Catalog.md` / `tools/check_unwired.mjs`。
+- 検査:
+  ```bash
+  npx vitest run tests/unit/attachment-backfill.test.ts        # 11 passed
+  npx vitest run tests/security/attachment-scan.test.ts tests/security/attachment-delete.test.ts
+  ```
+- 実DBでの確認(使い捨て compose 相当の環境、Migration 0044 まで適用):
+  ```text
+  DRY-RUN 対象=3 検証OK=1 サイズ不一致=1 実体なし=1
+  APPLY   対象=3 検証OK=1 サイズ不一致=1 実体なし=1
+  → 検証OKの行: scan_status=clean / checksum 記録 / promoted_at 記録 / attachment.backfilled
+  → サイズ不一致・実体なし: scan_status=failed / attachment.integrity_failed
+  再実行: APPLY 対象=0(冪等)
+  0045 の制約を再適用: ALTER TABLE(成功)
+  DATABASE_ADMIN_URL=アプリロール: 終了コード2(RLS を越えられない)
+  ```
+- セキュリティ影響: 監査が書けない状態で添付を failed にしない(根拠の無い失敗を作らない)。
+  越境できない接続での「静かな0件」を排除。削除した添付の復活経路を塞いだ。
+- 未解決事項: なし。

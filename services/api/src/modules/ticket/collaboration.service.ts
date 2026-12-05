@@ -547,6 +547,19 @@ export class CollaborationService {
       throw Problems.validation([{ field: 'reason', message: '削除の理由を入力してください' }]);
     }
 
+    // **スキャナの昇格と直列化する。** スキャナは検査したbytesを配信鍵へ書いた
+    // あとで DB を clean にする。ロックを取らずに実体だけ消すと、走査中の
+    // スキャナが配信鍵を書き戻し、**消したはずの内容が復活する**(ADR-0031)。
+    //
+    // 鍵の式はスキャナ(`services/worker/src/jobs/scan/attachment-scanner.ts`)と
+    // 同じでなければならない。ずれると直列化が効かない。
+    // 取得はトランザクション内で行う — この呼び出し元は BEGIN/COMMIT で囲まれており、
+    // 実体の削除から監査の記録までが1つの区間になる。
+    await this.client.query(
+      `SELECT pg_advisory_xact_lock(hashtextextended('attachment:' || $1::uuid::text, 0))`,
+      [attachmentId],
+    );
+
     const { rows } = await this.client.query(
       `SELECT * FROM ticket_attachment WHERE id = $1 AND deleted_at IS NULL`,
       [attachmentId],

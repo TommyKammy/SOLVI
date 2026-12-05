@@ -411,6 +411,48 @@ describe('誰が消せるか', () => {
   });
 });
 
+describe('スキャナの昇格と直列化する (ADR-0031 / WP-P1-SEC-036)', () => {
+  it('**スキャナが同じ添付を昇格している間は削除しない**', async () => {
+    await createUser('d15@example.com', 'requester');
+    const user = await loginAs('d15@example.com');
+    const ticketId = await newTicket(user);
+    const { attachmentId } = await attach(user, ticketId, 'race.txt', '内容');
+
+    // スキャナと同じ鍵を別セッションで握る(昇格の最中を模す)。
+    // **式が実装とずれるとこの検査は通ってしまう**ので、実装側と同じ式を書く。
+    const holder = new pg.Client({ connectionString: process.env.DATABASE_ADMIN_URL as string });
+    await holder.connect();
+    await holder.query(
+      `SELECT pg_advisory_lock(hashtextextended('attachment:' || $1::uuid::text, 0))`,
+      [attachmentId],
+    );
+
+    const deletion = run(() => collab.deleteAttachment(user, attachmentId, { reason: '同時削除' }));
+    // 握られている間は完了しない。先に消して、あとから昇格で書き戻されるのを防ぐ。
+    const outcome = await Promise.race([
+      deletion.then(
+        () => 'done' as const,
+        () => 'failed' as const,
+      ),
+      new Promise<'blocked'>((resolve) => setTimeout(() => resolve('blocked'), 300)),
+    ]);
+    expect(outcome).toBe('blocked');
+
+    await holder.query(
+      `SELECT pg_advisory_unlock(hashtextextended('attachment:' || $1::uuid::text, 0))`,
+      [attachmentId],
+    );
+    await holder.end();
+
+    // 解放後は通る。ロックが解放されないとここで止まる。
+    await expect(deletion).resolves.toMatchObject({ status: 204 });
+    const { rows } = await admin.query('SELECT deleted_at FROM ticket_attachment WHERE id = $1', [
+      attachmentId,
+    ]);
+    expect(rows[0].deleted_at).not.toBeNull();
+  });
+});
+
 describe('削除済みはスキャン対象から外れる', () => {
   it('実体が無いものを永久に再試行しない', async () => {
     await createUser('d14@example.com', 'requester');

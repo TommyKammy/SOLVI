@@ -21,6 +21,7 @@ import {
   createLogger,
   runWithContext,
   newContext,
+  type ObjectStorage,
 } from '@solvi/shared';
 import { AttachmentScanner } from '../../services/worker/src/jobs/scan/attachment-scanner.js';
 import { uuidv7 } from '../../services/api/src/common/audit/audit.js';
@@ -348,6 +349,96 @@ describe('検疫から配信への昇格 (ADR-0031 / WP-P1-SEC-036)', () => {
     await expect(storage.getObject(deliveryKey)).rejects.toThrow();
   });
 });
+
+/**
+ * スキャナと同じ式で添付のロックを握る。
+ * **式がずれると直列化が効かない**ので、検査でも実装と同じ式を書く。
+ */
+async function holdAttachmentLock(id: string): Promise<pg.Client> {
+  const holder = new pg.Client({ connectionString: process.env.DATABASE_ADMIN_URL as string });
+  await holder.connect();
+  await holder.query(
+    `SELECT pg_advisory_lock(hashtextextended('attachment:' || $1::uuid::text, 0))`,
+    [id],
+  );
+  return holder;
+}
+
+describe('同じ添付を同時に処理しない (WP-P1-SEC-036)', () => {
+  it('**他のセッションが同じ添付のロックを保持している間は触らない**', async () => {
+    const { id, deliveryKey } = await putQuarantinedAttachment(
+      Buffer.from('ロック中の内容'),
+      'locked.txt',
+    );
+
+    const holder = await holdAttachmentLock(id);
+    try {
+      const summary = await runWithContext(newContext(), () => scanner.scanPending());
+
+      // 待たずに次へ回す。掴めないまま処理すると、配信鍵のbytesと
+      // checksum_sha256 が食い違いうる。
+      expect(summary.skipped).toBe(1);
+      expect(summary.clean).toBe(0);
+      expect((await statusOf(id)).scan_status).toBe('pending');
+      await expect(storage.getObject(deliveryKey)).rejects.toThrow();
+    } finally {
+      await holder.end();
+    }
+  });
+
+  it('**昇格の途中で削除されたら、clean にせず書いた実体も残さない**', async () => {
+    // 実体を書く直前に削除が走る交差を作る。ロックが効いていれば
+    // そもそも起きないが、起きたときに**消した内容を復活させない**ことが要件。
+    const content = Buffer.from('消したはずの内容');
+    const { id, deliveryKey } = await putQuarantinedAttachment(content, 'deleted.txt');
+
+    const racingStorage = {
+      getObject: (key: string) => storage.getObject(key),
+      putObject: async (key: string, body: Buffer, contentType: string) => {
+        await admin.query(
+          `UPDATE ticket_attachment
+              SET deleted_at = now(), deleted_by = $2, deletion_reason = '同時削除'
+            WHERE id = $1`,
+          [id, fixtureUserId],
+        );
+        await storage.putObject(key, body, contentType);
+      },
+      deleteObject: (key: string) => storage.deleteObject(key),
+    };
+
+    const racing = new AttachmentScanner(
+      pool,
+      racingStorage as unknown as ObjectStorage,
+      clamScanner(),
+      logger,
+    );
+    const summary = await runWithContext(newContext(), () => racing.scanPending());
+
+    expect(summary.clean).toBe(0);
+    expect(summary.skipped).toBe(1);
+
+    // 行は clean にならず、監査にも「昇格した」を書かない。
+    const { rows } = await admin.query(
+      `SELECT scan_status, checksum_sha256, promoted_at FROM ticket_attachment WHERE id = $1`,
+      [id],
+    );
+    expect(rows[0].scan_status).toBe('pending');
+    expect(rows[0].checksum_sha256).toBeNull();
+    // **配信鍵に実体を残さない。** 残すと削除したはずの内容が読める。
+    await expect(storage.getObject(deliveryKey)).rejects.toThrow();
+
+    const { rows: audits } = await admin.query(
+      `SELECT count(*)::int AS n FROM audit_event WHERE event_type = 'attachment.promoted' AND after_state->>'attachmentId' = $1`,
+      [id],
+    );
+    expect(audits[0].n).toBe(0);
+  });
+});
+
+/** 検査の中だけで使う ClamAV クライアント。 */
+function clamScanner(): ClamAvScanner {
+  return new ClamAvScanner({ host: CLAMAV_HOST, port: CLAMAV_PORT });
+}
 
 describe('DB制約 (WP-P1-SEC-037)', () => {
   it('**clean は checksum と promoted_at なしでは作れない**', async () => {

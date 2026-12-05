@@ -153,3 +153,26 @@ aliases: ["WP-P1-SEC-036"]
 - 02.17 監査カタログと 02.14 脅威モデルの該当箇所を更新。
 - §4 追記: packages/shared/src/observability/metrics.ts(スキャン結果 failed)、tests/support/scan.ts(clean の前提を昇格済みに統一)。
 - 検証: 添付関連5ファイル・105テスト通過。DB制約(clean には checksum と promoted_at が必要)も追加テストで固定。
+
+### 2026-12-05 Codex レビュー1回目への対応(WP-P1-SEC-036)
+
+- **同じ添付を同時に処理しない。** 昇格は「配信鍵へ書く」と「DBを clean にする」に跨る。
+  二者が交差すると配信鍵のbytesと `checksum_sha256` が食い違うため、
+  添付1件ごとの助言ロック(`pg_try_advisory_lock`)を掴んだ者だけが処理を進め、
+  掴めなかった者は**待たずに**次へ回す(`ScanSummary.skipped`)。
+  行ロック(`FOR UPDATE`)は SELECT 限定の RLS 例外の内側では取れないため使わない。
+  ロックは接続に属するので、周回のあいだ同じ接続を保持する。
+- **ロックの内側で状態を取り直す。** claim から実体を読むまでの間に削除・昇格が
+  起きていれば、実体を読まず、書かず、結果も書かない。
+- **中止した昇格は実体を取り消す。** clean への条件付き UPDATE が0行になったら
+  (行が消えた)、書いた配信鍵を削除する。残すと「削除したはずの内容」が読める。
+- 削除側(`deleteAttachment`)は同じ鍵を取る。変更は 037 の §4 対象のため、
+  記録は WP-P1-SEC-037 の §13 に置いた。**鍵の式は両者で一致していなければならない。**
+- 変更ファイル: `services/worker/src/jobs/scan/attachment-scanner.ts` /
+  `tests/security/attachment-scan.test.ts`(`tests/security/attachment-delete.test.ts` は 037)。
+- 検査: 「他のセッションがロックを保持している間は触らない」「昇格の途中で削除されたら
+  clean にせず、書いた実体も残さない」を追加。
+- セキュリティ影響: 同時実行による**配信bytesと記録ハッシュの不一致**と、
+  **削除した添付の復活**を塞いだ。`deleted_at` を条件に加えたため、
+  削除済みの行に結果を書き戻さない。
+- 未解決事項: なし。
