@@ -137,4 +137,17 @@ CI は linux/amd64 で動く。開発機が arm64 の場合、`.github/workflows
 
 | Date | Actor | Commit/PR | Result | Evidence | Notes |
 |---|---|---|---|---|---|
-| 2026-12-05 | lead (DeepSeek Harness) | (未コミット) | Review | `evidence/WP-P1-CI-032/` | 起票。実行は別ブランチ |
+| 2026-12-05 | lead (DeepSeek Harness) | 起票 | Review | `evidence/WP-P1-DEV-031/20261205-1656/README.md` | ガバナンスバッチ3で起票 |
+| 2026-12-05 | lead (DeepSeek Harness) | (本ブランチ) | Review | `evidence/WP-P1-CI-032/20261205-1710/README.md` | 下記 |
+
+### 2026-12-05 実行(Review 待ち)
+
+**結果**: `check:rls` exit 0、security 44 files / 1181 tests pass(CI 条件)、`user-directory-consistency` 10 tests pass(DB `solvi`)、保留中 WP-P1-SEC-028 の DB テスト 46 tests pass、rollback→migrate→status exit 0。使い捨てコンテナは削除済み。
+
+**Needs Validation**: 10件のうち SEC-02 を **合格**(実行で確認)、ENG-04 を **部分的に合格**(DB スイートと rollback 往復の証跡を追加)。残る8件は未実行(理由付き)。
+
+**判明したこと**: ベースラインのセキュリティスイートは緑でも SEC-06/07 の不整合を検出していなかった(S3 のテストが固定する)。CI の固定 digest は amd64 専用で、arm64 では `--platform=linux/amd64` が必要(runbook 未記載)。
+
+**変更ファイル**: なし(コード・テスト・Migration・CI 設定は無変更)。
+
+**未解決事項**: 残る Needs Validation 8件、CI のカバレッジ/E2E/a11y 未配線、arm64 手順の文書化。
