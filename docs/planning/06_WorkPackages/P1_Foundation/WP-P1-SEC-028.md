@@ -177,6 +177,6 @@ NFR-SEC-001(Organization境界の二層防御)と NFR-SEC-002(最小権限)に�
 
 **未解決(要判断)**: 性能再現ガードの基準をどう更新するか。(a) WP-P2-PERF-060 で現行コミット基準へ再基準化する(既存の skip コメントと DEC-009 が示す方向)まで本WPを待たせる、(b) ガードを「版付きの製品ソース」に変える(性能測定の再実施が必要)、(c) 可視修正を `ticket-query.ts` 以外の経路で行う(一覧と詳細の単一ポリシー原則を崩すため非推奨)。**PO/性能担当の判断なしに基準値を書き換えない。**
 
-**DB依存テスト**: `npm run test:security -- tests/security/ticket-list.test.ts tests/security/ticket-routes.test.ts` は **未実行**(PostgreSQL 起動不可)。Done にしない。
+**DB依存テスト**: ~~未実行~~ → **2026-12-05 に実行済み**。[[WP-P1-CI-032]] が CI と同じ PostgreSQL(amd64 エミュレーション)を起動し、`tests/security/ticket-list.test.ts` と `tests/security/ticket-routes.test.ts` の **46 tests を全件 pass** した(証跡: `evidence/WP-P1-CI-032/20261205-1710/README.md`)。これにより Done を阻むものは性能再現ガードの1件だけになった。
 
 **セキュリティ影響**: 認可の変更。`platform_auditor` の組織内チケット一覧可視を外す(fail closed、DEC-010)。秘密の新規開示は生じない。人間のセキュリティレビュー必須(AGENTS.md §1.16)。
