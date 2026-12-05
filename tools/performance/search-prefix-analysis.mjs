@@ -280,6 +280,13 @@ export function createPrefixReferenceRuntime(runtime, fixture, budget = () => {}
                 item.prior.list.sql === sql && isDeepStrictEqual(item.prior.list.params, params),
             );
             if (entry && !checked.has(entry.key)) {
+              // PERF-060: 047(作業)と 048(prefix)の基準は、旧版のバイト列が失われたため
+              // **同じ fixture**を指す。両者が同じ実装なら「2文 → 1文」の比較は成立しないので、
+              // 空の証明を返さず理由を明示して止める(historical な比較は再現できない)。
+              check(
+                entry.prior.list.sql !== entry.original.list.sql,
+                'LEGACY_PREFIX_BASELINE_UNAVAILABLE',
+              );
               check(entry.prior.combined && !entry.original.combined, 'PREFIX_REFERENCE_REQUIRED');
               const prior = normalizeSearchCombinedRows(result.rows, entry.prior.limit);
               const rows = (await client.query(entry.original.list.sql, entry.original.list.params))

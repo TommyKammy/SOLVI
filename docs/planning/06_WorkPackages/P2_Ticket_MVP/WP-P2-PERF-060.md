@@ -199,6 +199,15 @@ pin するのは fixture のバイト列である。
   ```
 - 承認記録: `evidence/WP-P2-PERF-060/20261206-approval/README.md`(生成物のハッシュと実測結果)。
 
+**Codex レビュー対応(2026-12-06)**:
+
+- `search-prefix-analysis.mjs` は「047(作業)は2文・048(prefix)は1文」という**歴史的な差**を
+  前提に比較していた。基準を現行コミットへ取り直した結果、両者は同じ fixture を指すため、
+  この比較は成立しない。空の証明を返さず `LEGACY_PREFIX_BASELINE_UNAVAILABLE` で**止める**
+  ようにした(historical な prefix 比較は再現できない — §5 の範囲)。
+- 実行レポートはハーネスの出力先制約(`evidence/WP-P2-PERF-053/<run>`)から
+  `evidence/WP-P2-PERF-060/20261206-approval/run/` へ写した(§4 の範囲に収めるため)。
+
 **§7 Acceptance Criteria**: 1〜4 を満たした(下表)。
 
 **残り**: なし。
