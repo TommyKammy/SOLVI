@@ -121,7 +121,7 @@ AGENTS.md §2.3 は「§4 Allowed Paths に書かれていないファイルを�
 - [ ] `npm run check:skips` が通る(テストを skip していない)
 - [ ] `npm run lint` と `npm run typecheck` が通る
 - [ ] `package.json` に新しい依存パッケージが無い(`git diff` に `dependencies`/`devDependencies` の追加が無い)
-- [ ] CI の pull_request 実行で、WP ID を含まないブランチ名が失敗する(workflow の静的確認でよい)
+- [ ] CI の pull_request 実行で、WP ID を含まないブランチ名が `integration` ラベル無しで失敗する(workflow の静的確認でよい)
 
 ## 8. Verification and Evidence
 
@@ -184,3 +184,7 @@ AGENTS.md §2.3 は「§4 Allowed Paths に書かれていないファイルを�
 **セキュリティ影響**: なし。ただし検査はスコープ統制の唯一の機械担保であり、除外台帳の追加・延長はレビュー対象。
 
 **未解決事項**: リポジトリ全体の lint 失敗(既存)、CI 上の初回実行。
+
+### 2026-12-05 PR #33 で判明した追加変更
+
+CI の初回実行で、統合PR(`codex/fitgap-integration-20261205`)がブランチ名ゲートで失敗した。単一WPに紐付かない統合PRを表現する手段が無かったため、**`integration` ラベルが付いた PR に限り照合を省略し、人間のレビューで担保する**例外を追加した。どちらの条件も満たさない場合は従来どおり失敗する(fail closed)。

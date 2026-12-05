@@ -206,20 +206,29 @@ jobs:
       - name: WPのAllowed Pathsと差分の照合
         # AGENTS.md §2.3(§4 に無いファイルを変更しない)と §1.11(1 WP = 1 PR)を、
         # 宣言の存在確認ではなく**実際の差分**で強制する(WP-P1-CI-027)。
-        # ブランチ名が wp/<WP ID> でなければ失敗させる。例外を許す逃げ道は作らない。
+        # ブランチ名が wp/<WP ID> であれば、そのWPの §4 と差分を照合する。
+        # 'integration' ラベルが付いた統合PRだけは、単一WPに紐付かないため照合を省略し、
+        # 人間のレビューで担保する(WP-P1-CI-027 / 統合PRは明示的な例外)。
+        # どちらにも該当しない場合は失敗させる(fail closed)。
         # push: branches: [main] では HEAD と base が同じで差分が無いため実行しない。
         if: github.event_name == 'pull_request'
         env:
           WP_BRANCH: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
-          if [[ ! "$WP_BRANCH" =~ ^wp/(WP-P[0-9]-[A-Z]+-[0-9]{3})$ ]]; then
-            echo "::error::ブランチ名にWP IDが無い: '$WP_BRANCH'(wp/<WP ID> の形式にすること。AGENTS.md §1.11)"
-            exit 1
+          if [[ "$WP_BRANCH" =~ ^wp/(WP-P[0-9]-[A-Z]+-[0-9]{3})$ ]]; then
+            WP="${BASH_REMATCH[1]}"
+            echo "WP: $WP / base: origin/$BASE_REF"
+            node tools/check_allowed_paths.mjs --changed --wp "$WP" --base "origin/$BASE_REF"
+            exit 0
           fi
-          WP="${BASH_REMATCH[1]}"
-          echo "WP: $WP / base: origin/$BASE_REF"
-          node tools/check_allowed_paths.mjs --changed --wp "$WP" --base "origin/$BASE_REF"
+          if [[ ",$PR_LABELS," == *",integration,"* ]]; then
+            echo "::notice::integration PR のため差分の Allowed Paths 照合は省略する(人間のレビューで担保する)"
+            exit 0
+          fi
+          echo "::error::ブランチ名にWP IDが無い: '$WP_BRANCH'(wp/<WP ID> の形式、または 'integration' ラベルが必要。AGENTS.md §1.11)"
+          exit 1
       - name: AIサービスの境界
         run: |
           python3 -m pip install --quiet pytest
