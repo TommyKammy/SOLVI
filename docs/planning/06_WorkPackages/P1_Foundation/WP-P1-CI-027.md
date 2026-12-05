@@ -170,4 +170,17 @@ AGENTS.md §2.3 は「§4 Allowed Paths に書かれていないファイルを�
 
 | Date | Actor | Commit/PR | Result | Evidence | Notes |
 |---|---|---|---|---|---|
-| 2026-12-05 | lead (DeepSeek Harness) | (未コミット) | Review | `evidence/WP-P1-CI-027/` | 起票。実装は別ブランチ |
+| 2026-12-05 | lead (DeepSeek Harness) | 起票 | Review | `evidence/WP-P1-DEV-026/20261205-1608/README.md` | ガバナンスWPで起票 |
+| 2026-12-05 | impl-ci-027 (DeepSeek Harness) | (本ブランチ) | Review | `evidence/WP-P1-CI-027/20261205-1627/README.md` | 下記 |
+
+### 2026-12-05 実装(Review 待ち / lint は既存要因で未充足)
+
+**変更ファイル**: `tools/check_allowed_paths.mjs`(再構成)、`tools/legacy_wp_exemptions.json`(新規14件)、`tests/unit/check-allowed-paths.test.ts`(新規24テスト)、`.github/workflows/ci.yml`(architectureジョブに `fetch-depth: 0` とPR専用の差分照合ステップ)。
+
+**Migration**: なし。rollback は PR の revert。
+
+**検証**: `node tools/check_allowed_paths.mjs` exit 0(109 WP / 1205 paths / 14 exemptions)、`npx vitest run tests/unit/check-allowed-paths.test.ts` 24 passed、`npm run typecheck` exit 0、`npm run check:architecture` exit 0、`npm run check:skips` exit 0。`npm run lint` は既存の失敗(`evidence/WP-P3-KNWUI-061/prototype/*.js` の no-undef 46件、本WP未変更)で exit 1。本WPの変更ファイル単体の eslint は 0。
+
+**セキュリティ影響**: なし。ただし検査はスコープ統制の唯一の機械担保であり、除外台帳の追加・延長はレビュー対象。
+
+**未解決事項**: リポジトリ全体の lint 失敗(既存)、CI 上の初回実行。
