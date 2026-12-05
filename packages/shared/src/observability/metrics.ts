@@ -197,7 +197,7 @@ export function resetScannerSignatureAge(): void {
  * **画面は正常に見えるが、添付が誰も開けない状態になる。**
  * 利用者からは「ファイルが壊れている」としか見えず、発見が遅れる。
  */
-export function recordAttachmentScan(outcome: 'clean' | 'infected' | 'deferred'): void {
+export function recordAttachmentScan(outcome: 'clean' | 'infected' | 'deferred' | 'failed'): void {
   getInstruments().attachmentScans.add(1, { outcome });
 }
 

@@ -12,6 +12,7 @@
  * 「スキャナが無いから検証を飛ばす」を許すと、検疫の検証が
  * いつの間にか行われなくなる。
  */
+import { createHash } from 'node:crypto';
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
 import {
@@ -52,7 +53,7 @@ async function putAttachment(content: Buffer, fileName: string): Promise<string>
   const id = uuidv7();
   const storageKey = `attachments/test/${id}`;
 
-  const signed = storage.presignPut(storageKey, 300, 'application/octet-stream');
+  const signed = storage.presignPut(storageKey, 300, 'application/octet-stream', content.length);
   const uploaded = await fetch(signed.url, {
     method: 'PUT',
     body: new Uint8Array(content),
@@ -279,5 +280,85 @@ describe('再スキャンしない', () => {
 
     const second = await runWithContext(newContext(), () => scanner.scanPending());
     expect(second.scanned).toBe(0);
+  });
+});
+
+/** 検疫鍵へ実体を置き、配信鍵は空のままにした添付を作る。 */
+async function putQuarantinedAttachment(
+  content: Buffer,
+  fileName: string,
+  declaredSize = content.length,
+): Promise<{ id: string; quarantineKey: string; deliveryKey: string }> {
+  const id = uuidv7();
+  const quarantineKey = `quarantine/test/${id}`;
+  const deliveryKey = `delivery/test/${id}`;
+
+  const signed = storage.presignPut(quarantineKey, 300, 'text/plain', content.length);
+  const uploaded = await fetch(signed.url, {
+    method: 'PUT',
+    body: new Uint8Array(content),
+    headers: { 'content-type': 'text/plain' },
+  });
+  if (!uploaded.ok) throw new Error(`アップロードに失敗しました: ${uploaded.status}`);
+
+  await admin.query(
+    `INSERT INTO ticket_attachment
+       (id, organization_id, ticket_id, uploaded_by, file_name, content_type,
+        size_bytes, storage_key, quarantine_key, scan_status)
+     VALUES ($1, $2, $3, $4, $5, 'text/plain', $6, $7, $8, 'pending')`,
+    [id, ORG_A, fixtureTicketId, fixtureUserId, fileName, declaredSize, deliveryKey, quarantineKey],
+  );
+  return { id, quarantineKey, deliveryKey };
+}
+
+describe('検疫から配信への昇格 (ADR-0031 / WP-P1-SEC-036)', () => {
+  it('**clean のときだけ配信鍵へ昇格し、ハッシュと昇格時刻を記録する**', async () => {
+    const content = Buffer.from('配信してよい内容です。');
+    const { id, quarantineKey, deliveryKey } = await putQuarantinedAttachment(content, 'ok.txt');
+
+    const summary = await runWithContext(newContext(), () => scanner.scanPending());
+    expect(summary.clean).toBe(1);
+
+    const { rows } = await admin.query(
+      'SELECT scan_status, checksum_sha256, promoted_at FROM ticket_attachment WHERE id = $1',
+      [id],
+    );
+    expect(rows[0].scan_status).toBe('clean');
+    expect(rows[0].checksum_sha256).toBe(createHash('sha256').update(content).digest('hex'));
+    expect(rows[0].promoted_at).not.toBeNull();
+
+    // 配信鍵に実体があり、検疫は消えている。
+    expect((await storage.getObject(deliveryKey)).equals(content)).toBe(true);
+    await expect(storage.getObject(quarantineKey)).rejects.toThrow();
+  });
+
+  it('**サイズが申告と違う実体は failed にし、配信鍵を作らない**', async () => {
+    const content = Buffer.from('短い');
+    const { id, deliveryKey } = await putQuarantinedAttachment(
+      content,
+      'bad.txt',
+      content.length + 10,
+    );
+
+    const summary = await runWithContext(newContext(), () => scanner.scanPending());
+    expect(summary.failed).toBe(1);
+
+    const row = await statusOf(id);
+    expect(row.scan_status).toBe('failed');
+    await expect(storage.getObject(deliveryKey)).rejects.toThrow();
+  });
+});
+
+describe('DB制約 (WP-P1-SEC-037)', () => {
+  it('**clean は checksum と promoted_at なしでは作れない**', async () => {
+    const id = await putAttachment(Buffer.from('内容'), 'constraint.txt');
+    await expect(
+      admin.query(
+        `UPDATE ticket_attachment
+            SET scan_status = 'clean', scanned_at = now()
+          WHERE id = $1`,
+        [id],
+      ),
+    ).rejects.toThrow(/ticket_attachment_clean_requires_integrity/);
   });
 });

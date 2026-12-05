@@ -11,7 +11,7 @@ updated: "2026-12-05"
 owner: "SOLVI Product Team"
 tags: ["workpackage", "p1", "security", "attachment"]
 source_of_truth: true
-implementation_status: "not-started"
+implementation_status: "review"
 story_points: 8
 risk: "high"
 workstream: "SEC"
@@ -58,6 +58,8 @@ aliases: ["WP-P1-SEC-036"]
 - `docs/planning/02_Architecture/02.14_Threat_Model.md`(draft。T-15/T-16 の記述更新)
 - `tests/security/attachment-scan.test.ts`
 - `tests/unit/clamav.test.ts`(スキャナ単体の既存テスト)
+- `packages/shared/src/observability/metrics.ts`(§4 追記。スキャン結果 failed)
+- `tests/support/scan.ts`(§4 追記。clean の前提を昇格済みに統一)
 - `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-SEC-036.md`
 - `evidence/WP-P1-SEC-036/`
 
@@ -142,3 +144,12 @@ aliases: ["WP-P1-SEC-036"]
 | Date | Actor | Commit/PR | Result | Evidence | Notes |
 |---|---|---|---|---|---|
 | 2026-12-05 | lead (DeepSeek Harness) | (未コミット) | Ready | `evidence/WP-P1-SEC-036/` | バッチ5で起票。実装は別ブランチ |
+
+### 2026-12-05 実装(統合PR)
+
+- スキャナは検疫鍵を読み、SHA-256 とサイズを確認してから配信鍵へ昇格する。
+- clean は昇格後にだけ書く(checksum_sha256 / promoted_at)。
+- サイズ不一致は failed(配信しない)。監査 attachment.promoted / attachment.integrity_failed を記録。
+- 02.17 監査カタログと 02.14 脅威モデルの該当箇所を更新。
+- §4 追記: packages/shared/src/observability/metrics.ts(スキャン結果 failed)、tests/support/scan.ts(clean の前提を昇格済みに統一)。
+- 検証: 添付関連5ファイル・105テスト通過。DB制約(clean には checksum と promoted_at が必要)も追加テストで固定。

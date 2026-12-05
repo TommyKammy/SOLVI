@@ -37,11 +37,11 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 
 | 項目 | 値 |
 |---|---:|
-| 対象ファイル | 362 |
-| Markdown | 352 |
+| 対象ファイル | 363 |
+| Markdown | 353 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,549,193 bytes |
+| 合計サイズ | 8,553,972 bytes |
 
 ## ファイル一覧
 
@@ -70,10 +70,10 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `02_Architecture/02.11_Integration_Architecture.md` | 1642 | `37be2d10be55758e9836fcc89b55c19f9bef86acf67b864bd284869a04b4d5be` |
 | `02_Architecture/02.12_Deployment_Architecture.md` | 1651 | `77f0812b315a9d436616f638577f346b720b9842b87abaf80823d77c62b1417d` |
 | `02_Architecture/02.13_Observability.md` | 3865 | `42e3c9c0505ee6044be2f1d29e51b779d862b2c1c73a4b13a5363ad93b4cd237` |
-| `02_Architecture/02.14_Threat_Model.md` | 11018 | `6c0859d24f90c607512570d6a743587b268d7a8bcf40f1344e5474676ff15848` |
+| `02_Architecture/02.14_Threat_Model.md` | 11174 | `29077a0be71f9489324b3969666be0f135c274f85379fe56bb6fe84e65339c18` |
 | `02_Architecture/02.15_Backup_DR_and_Continuity.md` | 1603 | `5565e28769667b59f66de344a0f6343d7ad7f84c0efd42a2a5a04fa8bf61a000` |
 | `02_Architecture/02.16_Executor_Command_Contract.md` | 7323 | `01cdede8fe573c599ae9b3a521e1b02242a639d2ed7af2a697cc02232ea7255c` |
-| `02_Architecture/02.17_Audit_Event_Catalog.md` | 15077 | `24f83a71711c67aeb650b1e0f0df8d28992ed3729ac1b0a17f3f16e94f1a0764` |
+| `02_Architecture/02.17_Audit_Event_Catalog.md` | 15365 | `058446e99e4d9d2516d7a4f4a2e5b9ee7e27082fc86e26f3f71ea98ae456aa02` |
 | `02_Architecture/02.18_Organization_Data_Model_and_RLS.md` | 21752 | `9695923769ff17ee0356f72a972935ef4e51310ddcbea28ec378fd901bbec29b` |
 | `02_Architecture/02.2_System_Context.md` | 1618 | `dee50b22a0410b93302a4cd272bdb41c7961c9bb648c9929c957179ecce363de` |
 | `02_Architecture/02.3_Container_Architecture.md` | 1652 | `c03baed27fa14a3e4c1ae86c046407d23a349501dab4a0d6efd7ccd809570fe5` |
@@ -183,9 +183,9 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P1_Foundation/WP-P1-PLAT-025.md` | 14157 | `92ef3de88ff70af03657a6f992ac1f96b171cebd75c14914b4fa6203572ad902` |
 | `06_WorkPackages/P1_Foundation/WP-P1-SEC-024.md` | 17390 | `65164fab288a8989c2aed6077e0761da54637ac20fb4866bace654ae9d219bfa` |
 | `06_WorkPackages/P1_Foundation/WP-P1-SEC-028.md` | 10908 | `218a0b5541ad34117dbfdfa6c9e9d8178b0202fa007383a06d7a3909f0bac360` |
-| `06_WorkPackages/P1_Foundation/WP-P1-SEC-035.md` | 10191 | `b1fbca7f6864b89e83456394227beba92f73a10c122419ddd24e93e8ca84d506` |
-| `06_WorkPackages/P1_Foundation/WP-P1-SEC-036.md` | 7652 | `3c7ba2e95b1f84b003f29abc99d5762413562000ba472cb9202d4edddc7d7e54` |
-| `06_WorkPackages/P1_Foundation/WP-P1-SEC-037.md` | 7903 | `9ceaa58a124e6610aca6bfb5612e917a9df0cb6756fc981e7bd5aa44bfdbf134` |
+| `06_WorkPackages/P1_Foundation/WP-P1-SEC-035.md` | 10792 | `bbc3072e77228572e3a5618f0e70a8191672deb73aa4cc6e527d6df8a5278374` |
+| `06_WorkPackages/P1_Foundation/WP-P1-SEC-036.md` | 8527 | `964864f4b59ac5738c62a775b176c7d1c5a9ae27110b4c43599694b4dccc0e05` |
+| `06_WorkPackages/P1_Foundation/WP-P1-SEC-037.md` | 8617 | `5474aa4134d1462313dd37e34e492eb41a3e287c430116c128e0699a006b9c23` |
 | `06_WorkPackages/P2_Ticket_MVP/WP-P2-ADMUI-050.md` | 9612 | `13cb3f2a7b4ddb22d2d94456d9022b5ef1c1df5473a8b9f325452f68e48e9943` |
 | `06_WorkPackages/P2_Ticket_MVP/WP-P2-CLOSE-014.md` | 7874 | `88a9060d7883047a73e846e34baef79ea290df6673c963b91b3645e3a6e8970b` |
 | `06_WorkPackages/P2_Ticket_MVP/WP-P2-COLLAB-004.md` | 8546 | `58758a953a8623c7d423f265472e0eb22f3c44de072189fb638fcb935e672b20` |
@@ -340,6 +340,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `08_Runbooks/08.11_Data_Reconciliation.md` | 1469 | `66e555c4385a67399c03768b05450f30a69ae382b54ae23db9b4dfe526ef49ab` |
 | `08_Runbooks/08.12_Security_Incident.md` | 1502 | `073b4046e12371a776cfa1d45ce7f2f3cc9563e2755dfcabc1d8a1398b9743c6` |
 | `08_Runbooks/08.13_Break_Glass_Runbook.md` | 5283 | `0f8da01e703d47125cb30827be78e09797fcf41c650d8e8019d62ecebbe505d0` |
+| `08_Runbooks/08.14_Attachment_Integrity_Backfill.md` | 2145 | `6d6ba367677640fd99c201c338bd02810ad5f5505d91cb8971f62b527094bed3` |
 | `08_Runbooks/08.2_Backup_and_Restore_Runbook.md` | 6266 | `89de0b30368141562493373bc2c488221882dd8e59673ad3d6a8749e397be15f` |
 | `08_Runbooks/08.3_SOLVI_Incident_Response.md` | 10758 | `0e0b9c4cda3ef99a6d8ad0f6f62773384f26da1126cb23a8721b5ac712749aa5` |
 | `08_Runbooks/08.4_OIDC_Outage_Runbook.md` | 1447 | `debe079fa51ec66b6e7037666a244f980884f31049c360089bc76058c8b2eca8` |
