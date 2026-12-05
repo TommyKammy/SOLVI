@@ -5,9 +5,9 @@ title: "SOLVI Vault Manifest"
 category: "ROOT"
 type: "manifest"
 status: "accepted"
-version: "0.15.32"
+version: "0.15.33"
 created: "2026-07-27"
-updated: "2026-11-21"
+updated: "2026-12-05"
 owner: "SOLVI Product Team"
 tags: ["manifest"]
 source_of_truth: true
@@ -37,11 +37,11 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 
 | 項目 | 値 |
 |---|---:|
-| 対象ファイル | 350 |
-| Markdown | 340 |
+| 対象ファイル | 353 |
+| Markdown | 343 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,465,483 bytes |
+| 合計サイズ | 8,495,458 bytes |
 
 ## ファイル一覧
 
@@ -55,8 +55,8 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `00_Index/00.6_Decision_Register.md` | 2974 | `27946483c6b568b3465b0d9f18bbf3c79773f277c698bf816772007f6cf77a47` |
 | `00_Index/00.7_Open_Questions.md` | 5857 | `c99927eb2455766e6623e9edde405e955dcd7f96ec3ae71e1c8e3861bf56818b` |
 | `00_Index/00.8_Status_Dashboard.md` | 11623 | `83521c2275ac4675601df7816250891dcc98bdf488a616a092116c28c7bea832` |
-| `01_Product/01.10_Naming_and_Brand.md` | 1742 | `37275c6a29c345ce554a6fa49711181a228a707234e66b932abaac4cc3c40cc7` |
 | `01_Product/01.1_Product_Vision.md` | 1887 | `d4655af6eb4aa4b9526fe08fce5415cc23e145fa75799adced322fe6d5d9e2ce` |
+| `01_Product/01.10_Naming_and_Brand.md` | 1742 | `37275c6a29c345ce554a6fa49711181a228a707234e66b932abaac4cc3c40cc7` |
 | `01_Product/01.2_Problem_Statement.md` | 1835 | `03d33a4087989fe7decebd1dcdf2f94fb2c5b10f80b1d96ac02a320115d4d217` |
 | `01_Product/01.3_Product_Principles.md` | 1739 | `9cc748d5f53cc98b0e07f5b90d6adc1c59be476eed5fa8376049c647c732c8c8` |
 | `01_Product/01.4_Target_Users_and_Personas.md` | 1842 | `ecaefe7df451998a587c7cbb7e9589e2e274571af639c08607cc1638579df97d` |
@@ -65,6 +65,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `01_Product/01.7_Value_Proposition.md` | 1799 | `ffc789fcd6b4e41664ae1330293649ecb9ca9cbeb662888c2eece5419895f98e` |
 | `01_Product/01.8_Success_Metrics.md` | 2493 | `16ce44d1b4eaa70113ba25211b96fdf6ffe4656a491e7add4daceee771a50bd1` |
 | `01_Product/01.9_Adoption_and_Change.md` | 1731 | `8027f5cd1295cc1afc2141e548b212e6b52346f5c9eafe3ac701e76e832c0b57` |
+| `02_Architecture/02.1_Architecture_Overview.md` | 6936 | `014f1c60c33d6cfb36218115327de6c0068d4db956f8daa9bb0e9381cbb8b103` |
 | `02_Architecture/02.10_Workflow_and_Outbox.md` | 1647 | `4869098b94a38aaec298cb8eb304e155c4aa0042677d8f810745243818a43933` |
 | `02_Architecture/02.11_Integration_Architecture.md` | 1642 | `37be2d10be55758e9836fcc89b55c19f9bef86acf67b864bd284869a04b4d5be` |
 | `02_Architecture/02.12_Deployment_Architecture.md` | 1651 | `77f0812b315a9d436616f638577f346b720b9842b87abaf80823d77c62b1417d` |
@@ -74,7 +75,6 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `02_Architecture/02.16_Executor_Command_Contract.md` | 7323 | `01cdede8fe573c599ae9b3a521e1b02242a639d2ed7af2a697cc02232ea7255c` |
 | `02_Architecture/02.17_Audit_Event_Catalog.md` | 15077 | `24f83a71711c67aeb650b1e0f0df8d28992ed3729ac1b0a17f3f16e94f1a0764` |
 | `02_Architecture/02.18_Organization_Data_Model_and_RLS.md` | 21752 | `9695923769ff17ee0356f72a972935ef4e51310ddcbea28ec378fd901bbec29b` |
-| `02_Architecture/02.1_Architecture_Overview.md` | 6936 | `014f1c60c33d6cfb36218115327de6c0068d4db956f8daa9bb0e9381cbb8b103` |
 | `02_Architecture/02.2_System_Context.md` | 1618 | `dee50b22a0410b93302a4cd272bdb41c7961c9bb648c9929c957179ecce363de` |
 | `02_Architecture/02.3_Container_Architecture.md` | 1652 | `c03baed27fa14a3e4c1ae86c046407d23a349501dab4a0d6efd7ccd809570fe5` |
 | `02_Architecture/02.4_Domain_Architecture.md` | 1635 | `e8d5dee8fa819de259397e0d3a635c5dca9c6b9188d0fcba204d4281a68b21e7` |
@@ -83,6 +83,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `02_Architecture/02.7_Executor_Boundary.md` | 1630 | `d5f36e6349d95b27a3706c90189b731d42f82906e10dffaa36f0200d3e8bff3b` |
 | `02_Architecture/02.8_AI_Architecture.md` | 1675 | `0e0a6d624fc5ed72a52773759a6cc6d8815eea030bf48e63d06d1e330fca8b7c` |
 | `02_Architecture/02.9_Identity_and_Access.md` | 1633 | `ec02c30e563358484301bb45567cd7a5b0a5ed6475b23976e0e51735f68e238a` |
+| `03_Requirements/03.1_Requirements_Baseline.md` | 11757 | `54fc51a5b6aae1ec09672cbfbae5cc4eef13d0fd50d796930feab86ea9ca4c3d` |
 | `03_Requirements/03.10_AI_Requirements.md` | 1779 | `762002d89f9f4b18233d15eb7f26a317f647f34bcfc7f317c650c840b48bcb70` |
 | `03_Requirements/03.11_Security_Requirements.md` | 3397 | `838f296bb44e40634cc265b2c55c05d691ed3a8c779f4bd5dfb8483c2dd9c5ba` |
 | `03_Requirements/03.12_Operations_Performance_Requirements.md` | 4987 | `5d5fabc15a1779f3c08a08f3c1e4b3d071c4a8c5fbb381abddbaabcf9beac74a` |
@@ -91,9 +92,8 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `03_Requirements/03.15_Use_Case_Catalog.md` | 1827 | `f1f3713d6d7a5b70953c7f1a9ac690e525e6294842c452d9963b9891be26b201` |
 | `03_Requirements/03.16_Data_Retention_and_Privacy.md` | 4409 | `608f066ed1ad4510ca7952c84e13f93378bf994382a3a137d6d27668e317e8b7` |
 | `03_Requirements/03.17_Acceptance_Test_Strategy.md` | 1346 | `1c59e4736e0efe22888f0f530a0ec8fe08b319faba2a6a991dba92bc65f9247b` |
-| `03_Requirements/03.18_Requirements_Traceability_Matrix.md` | 24842 | `5b5652aa75075e65bc52e502f2a67462cbddd87757bff7a63e51bb376e12ecf5` |
+| `03_Requirements/03.18_Requirements_Traceability_Matrix.md` | 24917 | `59850101286ad06af9858a7b3318177b685bcf84d780c1aacf8a7d35075700d9` |
 | `03_Requirements/03.19_Migration_and_Audit_Requirements.md` | 3255 | `9d2e51151c19cfd7ef13ce2bf241c53a36e8f2a5124bdbedd3a230b88c8c3606` |
-| `03_Requirements/03.1_Requirements_Baseline.md` | 11757 | `54fc51a5b6aae1ec09672cbfbae5cc4eef13d0fd50d796930feab86ea9ca4c3d` |
 | `03_Requirements/03.2_Business_and_Stakeholder_Requirements.md` | 1756 | `05b10fcccb01750d9ee3457a532acd74a1534cc7b763e7ea8f042683da4f532e` |
 | `03_Requirements/03.3_Ticket_Requirements.md` | 4430 | `f4d995c9c2bbac6360527a6e24e505bc22b6005c6bbae66855c8c4e822f4d06c` |
 | `03_Requirements/03.4_Knowledge_Requirements.md` | 1491 | `9f68149899ef431520a20b008cc8cd7f8290d3b1f1c01fbd23ce807dfbffd159` |
@@ -102,6 +102,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `03_Requirements/03.7_Identity_OIDC_SCIM_Requirements.md` | 7572 | `0a7a62ae582257c5211951a620b2ada7462013d343420143ecaa7aa424ae15b0` |
 | `03_Requirements/03.8_Asset_CMDB_Requirements.md` | 1528 | `75d6ffc4f7325b36c333e730110fa600935839d7a889b03026b1e70e25aba791` |
 | `03_Requirements/03.9_Change_Management_Requirements.md` | 1530 | `5edbd6ba0e3cec3ed29f9d8681216b0f6a7b8a0fca2c931f7128f7fc6bcb7ef4` |
+| `04_Development/04.1_Master_Roadmap.md` | 4130 | `2ccc9e381f0659b75a6bf3d30348fcb70ea39701460539ab63cda0f1c70d906f` |
 | `04_Development/04.10_Phase_8_Plan.md` | 1932 | `075907524c388bf66ef1df78101936c3aa65fae37cc9090c28075bc444966669` |
 | `04_Development/04.11_Phase_9_Plan.md` | 1959 | `6e2b2b06b4c5a3ca9280b9fae8206e95a755541194576d434a62b3b9a0132c0c` |
 | `04_Development/04.12_Environment_Strategy.md` | 1549 | `3ac575252acf0ee22d08255ff19459cbc67783ab32a765ccb8b6cc3a2e1ddb6b` |
@@ -112,12 +113,11 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `04_Development/04.17_Secure_Development_Lifecycle.md` | 1580 | `1df4682b7d7c9dab9f48b6115aaf3945ea8347283e46dc4adc1fe9c7638a760e` |
 | `04_Development/04.18_Codex_Operating_Model.md` | 1601 | `e219fb36a4ab0a5fce3bc1460e008c69adabefba432c120c77f4d7681368af69` |
 | `04_Development/04.19_Definition_of_Ready_and_Done.md` | 4534 | `3e51b3f196b4f32718b9626b4aa35f6dc4ca5e9a0e54b17fcab9d0a360723536` |
-| `04_Development/04.1_Master_Roadmap.md` | 4130 | `2ccc9e381f0659b75a6bf3d30348fcb70ea39701460539ab63cda0f1c70d906f` |
+| `04_Development/04.2_Phase_0_Plan.md` | 2082 | `ebab14277498a5772b299b3e80ad7e74f4d7ce405bc88fa816603e46e9372ca3` |
 | `04_Development/04.20_Migration_and_Cutover_Strategy.md` | 1587 | `da894bc0cbeceb9c402d1c46b06b23b11bdb9118e3e7e446ef7ff97848c181d6` |
 | `04_Development/04.21_Pilot_Strategy.md` | 1476 | `401de887efff0d14af0ca603f3a9a0c1ec104390a9f02118a247faac675718db` |
 | `04_Development/04.22_Gate_Definitions.md` | 13372 | `c3bbc3684d41a4ee859bc51dc34dbe66eac01b1cc8b249d21f340a461af7dc92` |
 | `04_Development/04.23_Wiring_Verification.md` | 57650 | `1cde1f1d07617f0eb4725babe70086bc8157598f28e79ff8d6aca46a637d0fc7` |
-| `04_Development/04.2_Phase_0_Plan.md` | 2082 | `ebab14277498a5772b299b3e80ad7e74f4d7ce405bc88fa816603e46e9372ca3` |
 | `04_Development/04.3_Phase_1_Plan.md` | 2074 | `c02bda42dbde824b9bb8a15cc1ef8da1367e6da11112512263965cde85f5bd9f` |
 | `04_Development/04.4_Phase_2_Plan.md` | 2051 | `02ae7575f195c5eede36bbfd8483d364687d1245dac1fa67e2daa18a75f3ddd1` |
 | `04_Development/04.5_Phase_3_Plan.md` | 1948 | `4796dd7f9111281757683d3a7bdcd5d5d7e0b4b21a9f00fd382cb5aced1d1172` |
@@ -125,6 +125,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `04_Development/04.7_Phase_5_Plan.md` | 1894 | `1ecf1c9d4480e6cb8b41ba4fedc490ebcea36b4b56107bf6f42048454bbf7d45` |
 | `04_Development/04.8_Phase_6_Plan.md` | 1900 | `520b69d8c2c2e1a91e9b6c59b4e0aa1abbaf3c391640c1c593fb7423624dfda4` |
 | `04_Development/04.9_Phase_7_Plan.md` | 1834 | `7f64bda8551819d07aa58e5f705661b186ed43b45d37f4bc54b2f2bafd7898b2` |
+| `05_Modules/05.1_SOLVI_Portal.md` | 1629 | `9a7c435e099bf3473f55167d113ccec96709bda826c8518aad23f2c266690104` |
 | `05_Modules/05.10_Entra_Graph_Connector.md` | 1606 | `e0fc429170ee8c1003f83a290962e6f28b899bbd434bac5141a0f7f73251d674` |
 | `05_Modules/05.11_SCIM_Service_Provider.md` | 1607 | `3cd27cb0aede2239f88ff0ebe10cfda4ef86df970f46a184ee69a0bcb2012fc8` |
 | `05_Modules/05.12_Asset_CMDB_Lite.md` | 1628 | `ec0598fa42d5ffdcd8c6d1a83390b739a32ed84b9aeb9a4b0fd57d6ece51f691` |
@@ -134,7 +135,6 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `05_Modules/05.16_Audit_and_Evidence.md` | 1631 | `0df63639d592455574964a870e9cfc5df6ef00008c42b3a4c22bd3f089e30f94` |
 | `05_Modules/05.17_Search.md` | 1572 | `4426f11e3692a95f42aad5f9228cd572c896787657e6a1d74f3174532e935202` |
 | `05_Modules/05.18_Admin_Settings.md` | 1608 | `ac842b4627d6f586d6c422379bd16fe77442c077ab3f44acaab11b5d16c85b9b` |
-| `05_Modules/05.1_SOLVI_Portal.md` | 1629 | `9a7c435e099bf3473f55167d113ccec96709bda826c8518aad23f2c266690104` |
 | `05_Modules/05.2_SOLVI_Ops.md` | 1598 | `8c9121079c17101e581b50ff232487ba671c5e264c164ad737bbf2e1a049ac72` |
 | `05_Modules/05.3_Ticket_Core.md` | 1587 | `fcda21c75472c04e364ae8ca4a7dc1e612536ef3dfe70843d71da7229e196b3c` |
 | `05_Modules/05.4_Knowledge_Management.md` | 1607 | `23a227ebcdf38acf30e8157ab77ab88bcc36b76e3f060aaa7ded2151dbfbdab4` |
@@ -143,8 +143,8 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `05_Modules/05.7_Workflow_Orchestration.md` | 1630 | `dda2b5c4c78f8ab737dfb97dcfa58962e3f20a15a86450a188586e275a431404` |
 | `05_Modules/05.8_SOLVI_Run_Executor.md` | 1588 | `c9579abc2e14d7b44f5ac662b23daf7bff65f72d39c6011225c1db36cbd88875` |
 | `05_Modules/05.9_Okta_Connector.md` | 1560 | `d679519010367687d12c7b0c74b77c938c0e717799c7202ff0e15e18ab3ad703` |
-| `06_WorkPackages/06.0_WorkPackage_Register.md` | 26488 | `e0bbe92af8a7ecc342bb2825e7e47ecffd6782d0ebe9bef3d814d557e3d93e7f` |
-| `06_WorkPackages/06.1_Dependency_Map.md` | 8853 | `224b587e6b627cd360437209f6e56c2bd959bdb1c7e38730d450d68eb63a5dd0` |
+| `06_WorkPackages/06.0_WorkPackage_Register.md` | 27003 | `656af354cf3a8d9d95d1d08074af537f5102ec07930ea5ae25f437f730cf98c7` |
+| `06_WorkPackages/06.1_Dependency_Map.md` | 9055 | `2c7e0898205b8dc6cfd5f9e651840e38fe8f6406eaf956b8b8e045d55ca23064` |
 | `06_WorkPackages/06.2_Evidence_Index.md` | 951 | `920e59849445ba345355353d487e7cd1d9a2a64aa6b7cd5d65ca709fa9c55d48` |
 | `06_WorkPackages/06.3_GitHub_Issue_Conversion_Guide.md` | 3349 | `6e0beb26b78a2bdce269f8b57aa37afe4384e9ee56517ea6b991b3c25e3f0201` |
 | `06_WorkPackages/06.4_Backlog.md` | 6997 | `6f83536bd37767b749cd27fb306fcd24da61ff7d4166209a5621eb88615ebe25` |
@@ -159,7 +159,9 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P1_Foundation/WP-P1-AUD-019.md` | 4639 | `ef96218472c161ef5a871c91b25015c94f69709bead41e6bc063ee69b8284b18` |
 | `06_WorkPackages/P1_Foundation/WP-P1-BCK-007.md` | 5578 | `1e191b7b466b790bf0d530a608cd76f36e784daf2c646cf388c22ca131200a70` |
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-006.md` | 5997 | `33807f2709556905b1e9b411a3a894d0be0e727be8d222c6d728326602bee2c2` |
+| `06_WorkPackages/P1_Foundation/WP-P1-CI-027.md` | 11594 | `615462bac4f6a119732b87bd51aea14bd9465c40f14c29e8971f3e0fd3305620` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DATA-002.md` | 6910 | `7844008954ea126c43c206e4100aed405390c16d1a96d23f5e983f503fe77b3a` |
+| `06_WorkPackages/P1_Foundation/WP-P1-DEV-026.md` | 6681 | `d187929160e425341240b015cf1c95c5a1f524e0a3c42839a41051fea132b463` |
 | `06_WorkPackages/P1_Foundation/WP-P1-IDM-003.md` | 7433 | `ff34752fd20d984a151d09127706c80ab3eac35f1b329608e0fe402c29e835d4` |
 | `06_WorkPackages/P1_Foundation/WP-P1-IDM-009.md` | 9801 | `5f299631b2b213a10cada05323d6622b14f987ce7945f279de36b9a22242e089` |
 | `06_WorkPackages/P1_Foundation/WP-P1-IDM-010.md` | 9595 | `1377a376a181907a560f197e22d3dff91c450380850e670f5cc14c6d7826f765` |
@@ -174,6 +176,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P1_Foundation/WP-P1-PLAT-001.md` | 6018 | `e94af8001f3671cf859a7a1fa75154bba95558f2e1d857304a1402339a88c108` |
 | `06_WorkPackages/P1_Foundation/WP-P1-PLAT-025.md` | 14157 | `92ef3de88ff70af03657a6f992ac1f96b171cebd75c14914b4fa6203572ad902` |
 | `06_WorkPackages/P1_Foundation/WP-P1-SEC-024.md` | 17390 | `65164fab288a8989c2aed6077e0761da54637ac20fb4866bace654ae9d219bfa` |
+| `06_WorkPackages/P1_Foundation/WP-P1-SEC-028.md` | 10908 | `218a0b5541ad34117dbfdfa6c9e9d8178b0202fa007383a06d7a3909f0bac360` |
 | `06_WorkPackages/P2_Ticket_MVP/WP-P2-ADMUI-050.md` | 9612 | `13cb3f2a7b4ddb22d2d94456d9022b5ef1c1df5473a8b9f325452f68e48e9943` |
 | `06_WorkPackages/P2_Ticket_MVP/WP-P2-CLOSE-014.md` | 7874 | `88a9060d7883047a73e846e34baef79ea290df6673c963b91b3645e3a6e8970b` |
 | `06_WorkPackages/P2_Ticket_MVP/WP-P2-COLLAB-004.md` | 8546 | `58758a953a8623c7d423f265472e0eb22f3c44de072189fb638fcb935e672b20` |
@@ -323,11 +326,11 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `07_ADR/ADR-0028_Local_Object_Storage_Replacement.md` | 9826 | `6f0c03c9efbade5cdc666c0cb5000753452bdc54fbaa4561cb8d3d48f8873e45` |
 | `07_ADR/ADR-0029_CSP_Attachment_Upload_Origin.md` | 12589 | `ff4175bbf0f3f1e28269fbb143c9292a17c104c33a7f13718cf8e104ca30f063` |
 | `07_ADR/ADR-0030_Knowledge_Rich_Text_Editing.md` | 10784 | `6eb487269b4ed7ef21c9fe76880e4735d3536385dbdb7838a4a2c19bd9d0aba2` |
+| `08_Runbooks/08.1_Deployment_Runbook.md` | 12604 | `2b6ed3892431b6324291b243a04fd476dd452f0c65bc6dba238bab845c64b42c` |
 | `08_Runbooks/08.10_Audit_Export.md` | 1469 | `bb53a1a948cd80930b2c54fc35fa61cfde15402be7fe1343fe79b323fe93785a` |
 | `08_Runbooks/08.11_Data_Reconciliation.md` | 1469 | `66e555c4385a67399c03768b05450f30a69ae382b54ae23db9b4dfe526ef49ab` |
 | `08_Runbooks/08.12_Security_Incident.md` | 1502 | `073b4046e12371a776cfa1d45ce7f2f3cc9563e2755dfcabc1d8a1398b9743c6` |
 | `08_Runbooks/08.13_Break_Glass_Runbook.md` | 5283 | `0f8da01e703d47125cb30827be78e09797fcf41c650d8e8019d62ecebbe505d0` |
-| `08_Runbooks/08.1_Deployment_Runbook.md` | 12604 | `2b6ed3892431b6324291b243a04fd476dd452f0c65bc6dba238bab845c64b42c` |
 | `08_Runbooks/08.2_Backup_and_Restore_Runbook.md` | 6266 | `89de0b30368141562493373bc2c488221882dd8e59673ad3d6a8749e397be15f` |
 | `08_Runbooks/08.3_SOLVI_Incident_Response.md` | 10758 | `0e0b9c4cda3ef99a6d8ad0f6f62773384f26da1126cb23a8721b5ac712749aa5` |
 | `08_Runbooks/08.4_OIDC_Outage_Runbook.md` | 1447 | `debe079fa51ec66b6e7037666a244f980884f31049c360089bc76058c8b2eca8` |
@@ -336,10 +339,10 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `08_Runbooks/08.7_Executor_Credential_Rotation.md` | 1477 | `f6e8d9fb9ce2960d4f73a0bcc3908c7f5ea22d392fd17cccd1a1001ddfa524c8` |
 | `08_Runbooks/08.8_AI_Kill_Switch.md` | 1479 | `07da36a1a8b4b420c7dcce9c02695da23ea184737a21e90c0947c7c9b416ea3a` |
 | `08_Runbooks/08.9_Migration_Rollback.md` | 1476 | `905cc037ec2693c789c8b14b30e7ce6faaff7c58b3c2529d46a6ef8b1c2df0e1` |
+| `09_Templates/09.1_ADR_Template.md` | 3133 | `e0d839f9b1a1e29492fb4397d97f3fb54997be6b589ed5af2dd604d7d221b8f6` |
 | `09_Templates/09.10_Knowledge_Article_Template.md` | 764 | `72ba0318a55af68e22f7567c609ac63213bf27e2bd052e88aef4dc46ca219eaa` |
 | `09_Templates/09.11_Catalog_Item_Template.md` | 785 | `ab055754cfb6b62b184882aba93723d6ea35d2409e8a3822418d77a1d734c7bc` |
 | `09_Templates/09.12_Change_Record_Template.md` | 794 | `b974cbe5d469088ba3513b058c998b5c015a1ab18eb1f8726a6e923123cf455b` |
-| `09_Templates/09.1_ADR_Template.md` | 3133 | `e0d839f9b1a1e29492fb4397d97f3fb54997be6b589ed5af2dd604d7d221b8f6` |
 | `09_Templates/09.2_WorkPackage_Template.md` | 3790 | `b2407cb5eae085cd8db09e095236293dbee706c55c09d429f4ce60ee418d3869` |
 | `09_Templates/09.3_GitHub_Issue_Template.md` | 741 | `0057392601479b9002bcf51dfb1d87ea1788ae1b4c9461982ae1d49362ba28c1` |
 | `09_Templates/09.4_PR_Template.md` | 761 | `cbafc0bf2664c2e8d291dca09fefc87b36f6d2c9b7b93dbc945063e5e8c22a29` |
@@ -348,8 +351,8 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `09_Templates/09.7_Risk_Template.md` | 746 | `bbe1c9e92ed1c5870c68e8e795ec071c6f28a290302f99c8705f16dd8426e893` |
 | `09_Templates/09.8_Decision_Log_Template.md` | 715 | `a7dc632615a8696437de37e254a60b2ad0ee9dd11b30437808e0f170c4a1b4f0` |
 | `09_Templates/09.9_Runbook_Template.md` | 3154 | `ab86454ab408d20a5e716e6dd71859c912e8e9dfcd284091db1a06f70ccbc3f0` |
-| `10_Research/10.10_Build_vs_Buy_TCO.md` | 1359 | `88d480ae3ac8847dc4f3d51cbafe9d830ea8bc0ffcfe2b5e63ae96d11e224eb2` |
 | `10_Research/10.1_GLPI_iTop_Community_Constraints.md` | 1443 | `d93a9bbaf2799767cda49639b8e87dee30ca4617fdd6d7f4c16193b7a85e6fb8` |
+| `10_Research/10.10_Build_vs_Buy_TCO.md` | 1359 | `88d480ae3ac8847dc4f3d51cbafe9d830ea8bc0ffcfe2b5e63ae96d11e224eb2` |
 | `10_Research/10.2_Freshservice_Function_Gap.md` | 1372 | `c5f604a22265d5f8bb206516b00fac150200e3d8ab17ea8cda6d734d46e14bb1` |
 | `10_Research/10.3_OIDC_SCIM_Research.md` | 1320 | `ca3e5ca7a50f15f530a160be2139ceccd1c150c154e633c79097ae233fb06343` |
 | `10_Research/10.4_Okta_Management_API_Research.md` | 1339 | `fb49111f387591f145c7c187dd43db4f79fa8b5a5d2abc64d6898359f48d4d92` |
@@ -358,11 +361,11 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `10_Research/10.7_ITSM_Practice_Research.md` | 1353 | `184852f5a10e59d2474efaa5f3dd3599d89f664e3491df89dd0bdfa149c1e477` |
 | `10_Research/10.8_AI_for_ITSM_Research.md` | 1313 | `f9aef3826e2c24fec9176a9fe43c9a85ea1c51a9b2b77caeb6ed2100559616cf` |
 | `10_Research/10.9_PostgreSQL_RLS_and_MultiOrg.md` | 1318 | `58d1465069a01a5dc45ceec88894b3d97b40b2e9f5aaf4b3cae2cf9df0d1610d` |
+| `11_UI_UX/11.1_UI_Strategy.md` | 1640 | `96b0a6215acaa2d8754d2685b91263f7e57ad0debfaadfc2bbde73d52263c55c` |
 | `11_UI_UX/11.10_Accessibility_and_Content.md` | 1642 | `1b7e8ad0c02383dd1edb828b46e76675f83c818150cf001e10cc1d5af16d7159` |
 | `11_UI_UX/11.11_UI_State_and_Error_Model.md` | 6232 | `d5c744738981da075831fabacaecb1cd056bebca5f24f0c78b0102e99420cdbb` |
 | `11_UI_UX/11.12_UI_Roadmap_and_Test.md` | 1631 | `fe76e12ceed5f49358219200b2e5fb179239f9c2afe81fa8746e1e9459d4bffa` |
 | `11_UI_UX/11.13_Mockup_Asset_Index.md` | 3940 | `2373280b0f9cdd818d61813bf5568ef4769b9209eb2dd5012040f1631dd81ce2` |
-| `11_UI_UX/11.1_UI_Strategy.md` | 1640 | `96b0a6215acaa2d8754d2685b91263f7e57ad0debfaadfc2bbde73d52263c55c` |
 | `11_UI_UX/11.2_Information_Architecture.md` | 4725 | `a1a97e39e22e5088e0b9033c82f3fa16a306de8a7f8dfb275b67bd20c00c54b3` |
 | `11_UI_UX/11.3_Design_System.md` | 5916 | `98909f06cabc6e0e39093288dbf9b53e16c2fe84020a4063ef6e0f2658dd6e78` |
 | `11_UI_UX/11.4_User_Portal_Mockup.md` | 1690 | `6fcda3c44d2d5774da8d759d1a56109a5f8f9efbe968de3bb4e92d333873139c` |
@@ -371,11 +374,11 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `11_UI_UX/11.7_Admin_Dashboard_Mockup.md` | 3216 | `b61759fdf4103d2589fd7bd03ce1251a3a9990a06df9e8618b292195019a1462` |
 | `11_UI_UX/11.8_Ticket_Management_Mockup.md` | 3207 | `27f1609cd6b20a00883f55f20d54cc9bdc838eeccadb0a37c565235b5cc589d8` |
 | `11_UI_UX/11.9_Admin_Settings_Mockup.md` | 4252 | `6a60fdf0562c75324c5bfe13c8d1b0044831aae5304a12209e1ed818992bbc88` |
+| `99_Project_Files/99.1_Project_Charter.md` | 1618 | `d5ab4c80b5cf2c59f0a3ab2197a922e6c3fc5ba8eb846ec3af9821dbc06cb6ca` |
 | `99_Project_Files/99.10_Budget_and_TCO_Model.md` | 1545 | `cdb41a6c2291a9a55d24190fc3566eb0ed4d742a95e6bf1d29092e0574d3c118` |
 | `99_Project_Files/99.11_Codex_Handoff.md` | 1497 | `d4ae4aab5cb6b6ed875f2b7c2e13fd9913841b180f9ab1a55da0e022ec7dbc9c` |
 | `99_Project_Files/99.12_Codex_First_Prompt.md` | 3727 | `9bd0af8f362512556bfa1961499c858aed8233aa3acd17b09f8a41d7cb5e996a` |
 | `99_Project_Files/99.13_Vault_Validation_Report.md` | 5072 | `763b86893fc1bfd944df516d2f582056f5ab227d34ed564d8d670eb2ae7cc562` |
-| `99_Project_Files/99.1_Project_Charter.md` | 1618 | `d5ab4c80b5cf2c59f0a3ab2197a922e6c3fc5ba8eb846ec3af9821dbc06cb6ca` |
 | `99_Project_Files/99.2_Assumptions_and_Constraints.md` | 1372 | `83af0468573706bd83a680c4e733e0040f93d2a714945d418ef6111a4eea2022` |
 | `99_Project_Files/99.3_Risk_Register.md` | 2652 | `89379a0103d2629390332ee025f05fb21d4efb1fc5772aa6ca60ff407339994f` |
 | `99_Project_Files/99.4_Decision_Log.md` | 48387 | `c5544ed83b12d8f3881cc4e9625fc182192fdd191a607923e51e778b6bd3dd0b` |
@@ -385,9 +388,8 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `99_Project_Files/99.8_Migration_Inventory.md` | 1558 | `33fea831ba9d74e2b1c5e0f5f19ce3e30a6c27dd0f342d5d89b83e8cb8b0a1c2` |
 | `99_Project_Files/99.9_Evidence_and_Audit_Plan.md` | 1534 | `7d8dc20c9683b22038bf8af7c56ed266b5b1b8881fefbe81502647b4eb2948c2` |
 | `AGENTS.md` | 7220 | `9140be18c5a8c80d11af04b922da96e2cf74575a4e570f653a6f39e023bf18be` |
-| `README.md` | 4994 | `f83388c6ef096e7d25b0559c0fca4b91f2e780793898a810a1d21f7673ddf0ae` |
-| `assets/README.md` | 1428 | `bf711fb8fcea557559cd29eb761a6ed2ee362d1161005239eef0021db598ced5` |
 | `assets/brand/SOLVI_Logo.svg` | 704 | `d9553179b43561a086434692a7bc2640cca0c23a92d535378424877ed6de0ba9` |
+| `assets/README.md` | 1428 | `bf711fb8fcea557559cd29eb761a6ed2ee362d1161005239eef0021db598ced5` |
 | `assets/references/Freshservice_Reference_Catalog.png` | 640140 | `feb150c574a92cd9b497680f82d9159e8fe83d3007d0fb4efca972ba0ad7b882` |
 | `assets/references/Freshservice_Reference_Portal.png` | 424254 | `eebad45edd345b904928bb98cfd8c5744b971b1b00b8172c5b7634da5bb18afe` |
 | `assets/references/Shirokuma_Vault_Structure.png` | 77239 | `59e9a9f4d73643851ea75c7a6c5207d51e42d16ad2e3b13bf9bc730a37f1d80b` |
@@ -397,3 +399,4 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `assets/ui/SOLVI_Ticket_Management_v1.png` | 1115012 | `2b2b6e98a194390ba4fc0d939df2f6dff4f50fe67405b5c3d9a59bf8abd65058` |
 | `assets/ui/SOLVI_UI_v2_Mockup.html` | 23915 | `e3eb7c4e21536ef07942da9ec891a6ac9f0111d9b8226e4e72ee69b9580b4403` |
 | `assets/ui/SOLVI_User_Portal_Home_v1.png` | 1247438 | `50433411a5d58bb162df6e5daf0da614179f22211e171115d3a578300697058a` |
+| `README.md` | 4994 | `f83388c6ef096e7d25b0559c0fca4b91f2e780793898a810a1d21f7673ddf0ae` |
