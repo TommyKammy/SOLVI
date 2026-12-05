@@ -114,7 +114,7 @@ async function attach(
   fileName: string,
   content: string,
   visibility: 'public' | 'internal' = 'public',
-): Promise<{ attachmentId: string; storageKey: string }> {
+): Promise<{ attachmentId: string; storageKey: string; quarantineKey: string }> {
   const requested = await run(() =>
     collab.requestUpload(auth, ticketId, {
       fileName,
@@ -132,10 +132,15 @@ async function attach(
   });
   if (!put.ok) throw new Error(`アップロードに失敗: ${put.status}`);
 
-  const { rows } = await admin.query('SELECT storage_key FROM ticket_attachment WHERE id = $1', [
+  const { rows } = await admin.query(
+    'SELECT storage_key, quarantine_key FROM ticket_attachment WHERE id = $1',
+    [attachmentId],
+  );
+  return {
     attachmentId,
-  ]);
-  return { attachmentId, storageKey: rows[0].storage_key as string };
+    storageKey: rows[0].storage_key as string,
+    quarantineKey: rows[0].quarantine_key as string,
+  };
 }
 
 /** 実体が存在するかを直接確かめる。 */
@@ -209,20 +214,23 @@ describe('実体を本当に消す', () => {
     await createUser('d1@example.com', 'requester');
     const user = await loginAs('d1@example.com');
     const ticketId = await newTicket(user);
-    const { attachmentId, storageKey } = await attach(
+    const { attachmentId, storageKey, quarantineKey } = await attach(
       user,
       ticketId,
       'mistake.txt',
       SECRET_CONTENT,
     );
 
-    expect(await objectExists(storageKey)).toBe(true);
+    // アップロード直後の実体は検疫鍵にある(配信鍵へは昇格後にだけ書かれる)。
+    expect(await objectExists(quarantineKey)).toBe(true);
 
     await run(() =>
       collab.deleteAttachment(user, attachmentId, { reason: '他の方の情報が写っていた' }),
     );
 
     // **ここが本題。** メタデータを隠すだけでは、署名を作れる者には依然として読める。
+    // 検疫鍵と配信鍵の両方が消えていること(昇格後は配信鍵に実体がある)。
+    expect(await objectExists(quarantineKey)).toBe(false);
     expect(await objectExists(storageKey)).toBe(false);
   });
 
