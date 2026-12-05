@@ -30,7 +30,7 @@ beforeAll(() => {
 const newKey = (): string => `attachments/test/${randomBytes(16).toString('hex')}`;
 
 async function put(key: string, body: string, contentType = 'text/plain'): Promise<number> {
-  const signed = storage.presignPut(key, 300, contentType, Buffer.byteLength(body));
+  const signed = storage.presignPut(key, 300, contentType);
   const res = await fetch(signed.url, {
     method: 'PUT',
     body,

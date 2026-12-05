@@ -11,9 +11,7 @@ import {
   type RoleCode,
 } from '../../common/authz/authz.js';
 import {
-  generateDeliveryKey,
-  generateQuarantineKey,
-  MAX_SIGNED_PUT_TTL_SECONDS,
+  generateStorageKey,
   MAX_SIGNED_URL_TTL_SECONDS,
   type ObjectStorage,
   type SignedUrl,
@@ -107,6 +105,7 @@ export interface AddAttachmentInput {
 export interface AttachmentUploadTicket {
   attachmentId: string;
   uploadUrl: SignedUrl;
+  storageKey: string;
 }
 
 export class CollaborationService {
@@ -377,16 +376,13 @@ export class CollaborationService {
     }
 
     const id = uuidv7();
-    // 検疫鍵(クライアントが書き込める唯一の鍵)と配信鍵を分ける(ADR-0031)。
-    // クライアントには検疫鍵も配信鍵も返さない — 返すのは検疫鍵への署名付きURLだけ。
-    const quarantineKey = generateQuarantineKey(id);
-    const deliveryKey = generateDeliveryKey(id);
+    const storageKey = generateStorageKey();
 
     const { rows } = await this.client.query(
       `INSERT INTO ticket_attachment
          (id, organization_id, ticket_id, visibility, uploaded_by,
-          file_name, content_type, size_bytes, storage_key, quarantine_key, scan_status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending')
+          file_name, content_type, size_bytes, storage_key, scan_status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
        RETURNING *`,
       [
         id,
@@ -397,8 +393,7 @@ export class CollaborationService {
         validation.safeFileName,
         input.contentType,
         input.sizeBytes,
-        deliveryKey,
-        quarantineKey,
+        storageKey,
       ],
     );
 
@@ -424,14 +419,8 @@ export class CollaborationService {
     void toAttachment(rows[0]!);
     return {
       attachmentId: id,
-      // 署名対象に Content-Type と Content-Length を含める。申告したサイズ・種類でしか
-      // PUT できない(ADR-0031)。TTL はアップロード用の上限(300秒)に切り詰められる。
-      uploadUrl: this.storage.presignPut(
-        quarantineKey,
-        MAX_SIGNED_PUT_TTL_SECONDS,
-        input.contentType,
-        input.sizeBytes,
-      ),
+      storageKey,
+      uploadUrl: this.storage.presignPut(storageKey, MAX_SIGNED_URL_TTL_SECONDS, input.contentType),
     };
   }
 
@@ -565,10 +554,6 @@ export class CollaborationService {
     //
     // `storageKey` は表示用の型に含めていない(実体の場所を外へ出さないため)。
     // ここでは行から直接読む。
-    // **検疫鍵と配信鍵の両方を消す。** アップロード直後の実体は検疫鍵にあり、
-    // 昇格後は配信鍵にある。片方だけ消すと、もう片方が孤児として残る(ADR-0031)。
-    const quarantineKey = rows[0]!.quarantine_key as string | null;
-    if (quarantineKey) await this.storage.deleteObject(quarantineKey);
     await this.storage.deleteObject(rows[0]!.storage_key as string);
 
     await this.client.query(

@@ -155,28 +155,13 @@ aliases: ["WP-P1-SEC-035"]
 | Date | Actor | Commit/PR | Result | Evidence | Notes |
 |---|---|---|---|---|---|
 | 2026-12-05 | lead (DeepSeek Harness) | 起票 | Ready | `evidence/WP-P1-DEV-034/20261205-1813/README.md` | バッチ5で起票 |
-| 2026-12-05 | lead (DeepSeek Harness) | (本ブランチ) | Review | `evidence/WP-P1-SEC-035/20261205-1826/README.md` | 下記 |
+| 2026-12-05 | lead (DeepSeek Harness) | 実装 → 取り下げ | **Deferred** | なし(PR #33 から除外) | 下記 |
 
-### 2026-12-05 実装(Review 待ち)
+### 2026-12-05 実装を後続PRへ延期(PR #33 のレビュー)
 
-**変更ファイル**: `db/migrations/0044_attachment_quarantine.sql`、`packages/shared/src/storage/object-storage.ts`(鍵生成・署名ヘッダー・PUT TTL)、`services/api/src/modules/ticket/collaboration.service.ts`(検疫鍵と配信鍵の分離)、`tests/unit/object-storage.test.ts`(新規)、`tests/security/collaboration.test.ts`、`tests/security/object-storage.test.ts`、`tests/security/attachment-scan.test.ts`。
+Codex レビュー P1「Deploy the scanner promotion path before switching upload keys」を受けた。
 
-**Migration**: 0044(quarantine_key, promoted_at, prefix CHECK)。rollback で列と制約を削除できることを確認。
-
-**検証**: `db:migrate` 44件、`check:rls` exit 0、`db:rollback`→`db:migrate` 成功、unit 124 files / 4923 passed、security 4 files / 88 tests passed、typecheck / check:architecture / check:unwired / check:skips / check:paths / check:workpackages すべて exit 0。SeaweedFS で長さ・種類の不一致が 403 になることを実地確認。
-
-**逸脱**: 鍵に organization_id を含めない(T-16 との整合)。§4 にテスト2ファイルを追記。いずれも PO 確認待ち。
-
-**セキュリティ影響**: クライアントが書き込める鍵を検疫領域だけに限定。署名対象に Content-Type / Content-Length を含め、実地で 403 を確認。
-
-**未解決事項**: 036/037 未着手(037 まで既存の clean 行は従来どおり配信)。ブラウザ実挙動の E2E 未実施。人間のセキュリティレビュー。
-
-### 2026-12-05 統合検証で見つけた欠陥の修正
-
-統合ブランチで `tests/security/attachment-delete.test.ts` が失敗した。原因は**削除が検疫鍵の実体を消していなかった**こと。アップロード先が検疫鍵に変わったのに、削除は `storage_key`(配信鍵)だけを消していたため、検疫オブジェクトが孤児として残っていた。
-
-- `deleteAttachment` は検疫鍵と配信鍵の**両方**を消すようにした(片方だけでは孤児が残る)。
-- テストは、アップロード直後の実体が検疫鍵にあること、削除後に両方が消えることを確かめる形に更新した。
-- このファイルは §4 に追記した(アップロード経路の変更に追随する必須の随伴変更)。
-
-再実行: `attachment-delete` / `attachment-scan` / `collaboration` / `object-storage` / `collaboration-routes` の 5ファイル・102テストが通過。
+- アップロード先を検疫鍵に切り替えた時点で、既存のスキャナは `storage_key`(配信鍵)を読む。配信鍵は 036 の昇格まで作られないため、新規添付は**検査されず、配信もされない**。
+- したがって 035 は単独で出せない。**035 + 036 + 037 を1つの機能変更**として後続PRで出す。
+- 本PR(#33)からは、Migration 0044、`object-storage.ts` の鍵生成・署名変更、`collaboration.service.ts` のアップロード/削除変更、関連テスト、evidence を取り下げた。ADR-0031 と 036/037 の計画は残す。
+- `implementation_status` は `not-started` に戻した。

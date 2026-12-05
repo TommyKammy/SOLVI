@@ -285,10 +285,10 @@ function normalizeAllowedPath(rawPath) {
   if (trimmed === '' || trimmed.startsWith('(')) return []; // 叙述の注記はパスではない
   const stripped = trimmed.replace(/^\.\//, '').replace(/\/+$/, '');
   if (stripped === '') return [];
-  const candidates = [stripped];
-  // 宣言Vault相対の表記(末尾の `/` を落としても判定できるようにする)
-  if (PLANNING_RELATIVE_STRIPPED.test(stripped)) candidates.push('docs/planning/' + stripped);
-  return candidates;
+  // Vault相対の宣言は docs/planning/ 配下の**1つのパス**に解決する。
+  // 生の値も候補にすると、リポジトリ直下の同名パス(別物)まで許可してしまう。
+  if (PLANNING_RELATIVE_STRIPPED.test(stripped)) return ['docs/planning/' + stripped];
+  return [stripped];
 }
 
 /** `*` だけをワイルドカードとして扱う(`**` は未対応。現行どおり `*` のみ)。 */
@@ -409,17 +409,36 @@ export function resolveBase({ repoRoot, base = null }) {
 }
 
 /** git diff --name-only <base>...HEAD の結果(リポジトリ相対)。 */
+/**
+ * `git diff --name-status -M` の出力を、検査対象のパス一覧にする。
+ *
+ * **リネーム/コピーは移動元と移動先の両方**を返す。片方だけ見ると、
+ * 範囲外のファイルを許可ディレクトリへ「移動」する変更が通ってしまう。
+ */
+export function parseNameStatus(output) {
+  const files = [];
+  for (const line of output.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === '') continue;
+    const parts = trimmed.split('\t');
+    const status = parts[0] ?? '';
+    if (status.startsWith('R') || status.startsWith('C')) {
+      for (const p of parts.slice(1)) if (p) files.push(p);
+    } else if (parts[1]) {
+      files.push(parts[1]);
+    }
+  }
+  return files;
+}
+
 export function listChangedFiles({ repoRoot, base }) {
   let output;
   try {
-    output = runGit(['diff', '--name-only', base + '...HEAD'], repoRoot);
+    output = runGit(['diff', '--name-status', '-M', base + '...HEAD'], repoRoot);
   } catch (error) {
-    throw new Error('git diff --name-only ' + base + '...HEAD が失敗: ' + stderrOf(error));
+    throw new Error('git diff --name-status -M ' + base + '...HEAD が失敗: ' + stderrOf(error));
   }
-  return output
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '');
+  return parseNameStatus(output);
 }
 
 /**

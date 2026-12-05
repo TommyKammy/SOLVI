@@ -8,6 +8,7 @@ import {
   extractSection,
   loadExemptions,
   matchesAllowedPath,
+  parseNameStatus,
   runChanged,
   runDeclarations,
   validatePaths,
@@ -362,5 +363,41 @@ describe('validatePaths', () => {
     expect(result.ok).toBe(false);
     expect(result.problems).toHaveLength(1);
     expect(result.problems[0].reason).toContain('存在しません');
+  });
+});
+
+describe('レビュー指摘 (PR #33)', () => {
+  it('Vault相対の宣言は docs/planning/ の1パスにだけ解決する', () => {
+    const declared = '06_WorkPackages/P1_Foundation/WP-P1-CI-027.md';
+    expect(matchesAllowedPath('docs/planning/' + declared, declared)).toBe(true);
+    // リポジトリ直下の同名パス(別物)を許可してはいけない。
+    expect(matchesAllowedPath(declared, declared)).toBe(false);
+  });
+
+  it('リネームは移動元と移動先の両方を返す', () => {
+    const output = [
+      'R100\tsecret/outside.ts\tdocs/planning/06_WorkPackages/x.md',
+      'M\tkeep.txt',
+      'A\tnew.md',
+      'D\tgone.md',
+    ].join('\n');
+    expect(parseNameStatus(output)).toEqual([
+      'secret/outside.ts',
+      'docs/planning/06_WorkPackages/x.md',
+      'keep.txt',
+      'new.md',
+      'gone.md',
+    ]);
+  });
+
+  it('移動元が範囲外なら失敗する(移動先だけでは通さない)', () => {
+    const files = parseNameStatus('R100\tsecret/outside.ts\tdocs/planning/06_WorkPackages/x.md');
+    const result = checkChangedFiles({
+      wpId: 'WP-P1-CI-027',
+      allowedPaths: ['docs/planning/06_WorkPackages/'],
+      changedFiles: files,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.violations[0]).toContain('secret/outside.ts');
   });
 });

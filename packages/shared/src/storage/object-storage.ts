@@ -14,14 +14,6 @@ import { randomBytes, createHmac, createHash } from 'node:crypto';
 /** 02.18 §4 の上限。これを超える指定は実装側で切り詰める。 */
 export const MAX_SIGNED_URL_TTL_SECONDS = 600;
 
-/**
- * アップロード用の上限(ADR-0031)。ダウンロードより短くする。
- *
- * 署名付きPUTは「一度だけ、すぐ使う」ためのものであり、長い有効期間に意味が無い。
- * 期限内の差し替えを減らすため、発行側で 300 秒に切り詰める。
- */
-export const MAX_SIGNED_PUT_TTL_SECONDS = 300;
-
 export interface SignedUrl {
   url: string;
   expiresAt: Date;
@@ -51,40 +43,23 @@ export interface ObjectStorageConfig {
 }
 
 /**
- * 検疫鍵を生成する(ADR-0031)。
+ * 推測不能なオブジェクトキーを生成する。
  *
- * **クライアントが書き込める唯一の鍵**である。組織・チケット・ファイル名を
- * 含めない — キーが推測できると、署名の仕組みとは無関係に「存在の確認」が
- * できてしまい、添付の有無から業務内容が漏れる(脅威 T-16)。
- *
- * 添付IDはUUIDで推測できず、nonce は鍵の再利用を防ぐ。
+ * ファイル名・チケット番号・連番を含めない。
+ * キーが推測できると、署名の仕組みとは無関係に「存在の確認」ができてしまい、
+ * 添付の有無から業務内容が漏れる。
  */
-export function generateQuarantineKey(attachmentId: string): string {
-  return `quarantine/${attachmentId}/${randomBytes(16).toString('hex')}`;
-}
-
-/**
- * 配信鍵を生成する(ADR-0031)。
- *
- * 昇格後にだけサーバが書き込む。クライアントはこの鍵を知らないし、
- * この鍵への署名付きPUTは発行しない。
- */
-export function generateDeliveryKey(attachmentId: string): string {
-  return `delivery/${attachmentId}`;
+export function generateStorageKey(): string {
+  const now = new Date();
+  // 日付プレフィックスはライフサイクル管理(古いオブジェクトの移動)のためだけに使う。
+  // 組織やチケットの情報は含めない。
+  const datePrefix = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+  return `attachments/${datePrefix}/${randomBytes(32).toString('hex')}`;
 }
 
 export interface ObjectStorage {
   presignGet(key: string, ttlSeconds: number, downloadFileName: string): SignedUrl;
-  /**
-   * アップロード用の署名付きURL。**Content-Type と Content-Length を署名対象に含める。**
-   * これにより、URLを受け取ったクライアントは申告したサイズ・種類でしか PUT できない。
-   */
-  presignPut(
-    key: string,
-    ttlSeconds: number,
-    contentType: string,
-    contentLength: number,
-  ): SignedUrl;
+  presignPut(key: string, ttlSeconds: number, contentType: string): SignedUrl;
   /** サーバからの直接書き込み。監査アンカーの外部保存に使う (WP-P1-AUD-019)。 */
   putObject(key: string, body: Buffer, contentType: string): Promise<void>;
   /**
@@ -135,15 +110,8 @@ export class S3CompatibleStorage implements ObjectStorage {
     });
   }
 
-  presignPut(
-    key: string,
-    ttlSeconds: number,
-    contentType: string,
-    contentLength: number,
-  ): SignedUrl {
-    // ヘッダーを署名対象に含める。**URLだけを受け取ったクライアントは、
-    // 申告したサイズ・種類でしか PUT できない**(ADR-0031)。
-    return this.presign('PUT', key, ttlSeconds, {}, { contentType, contentLength });
+  presignPut(key: string, ttlSeconds: number, contentType: string): SignedUrl {
+    return this.presign('PUT', key, ttlSeconds, {}, contentType);
   }
 
   /**
@@ -175,14 +143,7 @@ export class S3CompatibleStorage implements ObjectStorage {
    * (本文がサーバを経由しないほうが、漏れる経路が少ない)。
    */
   async putObject(key: string, body: Buffer, contentType: string): Promise<void> {
-    const signed = this.presign(
-      'PUT',
-      key,
-      60,
-      {},
-      { contentType, contentLength: body.length },
-      this.config.endpoint,
-    );
+    const signed = this.presign('PUT', key, 60, {}, contentType, this.config.endpoint);
     const response = await fetch(signed.url, {
       method: 'PUT',
       headers: { 'content-type': contentType },
@@ -235,15 +196,13 @@ export class S3CompatibleStorage implements ObjectStorage {
     key: string,
     requestedTtl: number,
     extraQuery: Record<string, string>,
-    /** PUT のときだけ、Content-Type と Content-Length を署名対象に含める。 */
-    signedContent?: { contentType: string; contentLength: number },
+    contentType?: string,
     /** 署名対象のホスト。省略時はブラウザ向けの公開エンドポイント。 */
     endpointOverride?: string,
   ): SignedUrl {
     // 呼び出し側が上限を超える値を渡しても、ここで切り詰める。
     // 「設定ミスで長い署名が出回る」経路を残さない。
-    const cap = method === 'PUT' ? MAX_SIGNED_PUT_TTL_SECONDS : MAX_SIGNED_URL_TTL_SECONDS;
-    const ttlSeconds = Math.min(Math.max(1, Math.floor(requestedTtl)), cap);
+    const ttlSeconds = Math.min(Math.max(1, Math.floor(requestedTtl)), MAX_SIGNED_URL_TTL_SECONDS);
 
     const now = new Date();
     const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
@@ -257,24 +216,15 @@ export class S3CompatibleStorage implements ObjectStorage {
       .map((segment) => S3CompatibleStorage.uriEncode(segment))
       .join('/')}`;
 
-    // 署名対象ヘッダー。PUT では Content-Type と Content-Length を加える。
-    const headerEntries: [string, string][] = [['host', host]];
-    if (signedContent) {
-      headerEntries.push(['content-length', String(signedContent.contentLength)]);
-      headerEntries.push(['content-type', signedContent.contentType]);
-    }
-    headerEntries.sort(([a], [b]) => a.localeCompare(b));
-    const signedHeaders = headerEntries.map(([name]) => name).join(';');
-    const canonicalHeaders = headerEntries.map(([name, value]) => `${name}:${value}\n`).join('');
-
     const query: Record<string, string> = {
       'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
       'X-Amz-Credential': `${this.config.accessKey}/${credentialScope}`,
       'X-Amz-Date': amzDate,
       'X-Amz-Expires': String(ttlSeconds),
-      'X-Amz-SignedHeaders': signedHeaders,
+      'X-Amz-SignedHeaders': 'host',
       ...extraQuery,
     };
+    if (contentType) query['Content-Type'] = contentType;
 
     const canonicalQuery = Object.keys(query)
       .sort()
@@ -285,8 +235,8 @@ export class S3CompatibleStorage implements ObjectStorage {
       method,
       canonicalUri,
       canonicalQuery,
-      canonicalHeaders,
-      signedHeaders,
+      `host:${host}\n`,
+      'host',
       'UNSIGNED-PAYLOAD',
     ].join('\n');
 

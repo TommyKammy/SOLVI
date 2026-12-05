@@ -41,7 +41,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | Markdown | 352 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,549,080 bytes |
+| 合計サイズ | 8,547,972 bytes |
 
 ## ファイル一覧
 
@@ -160,8 +160,8 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P1_Foundation/WP-P1-AUD-030.md` | 9541 | `fb06bf7a58b6356e17c81b49a84d70accbaabe93935a71d9775a52a3a24d1229` |
 | `06_WorkPackages/P1_Foundation/WP-P1-BCK-007.md` | 5578 | `1e191b7b466b790bf0d530a608cd76f36e784daf2c646cf388c22ca131200a70` |
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-006.md` | 6661 | `b2df1703976abd4e3f71800f3095f9350ac0f345ecf465fea95d700d38c7c6a3` |
-| `06_WorkPackages/P1_Foundation/WP-P1-CI-027.md` | 12857 | `45a36cfd3ba9be526cdca5c2192046e4f4728326f4afb77358891715804f00b6` |
-| `06_WorkPackages/P1_Foundation/WP-P1-CI-032.md` | 8493 | `189cde0f5fe71ff078fa1eeb747872277456317f66bf69ea691252106ecf3240` |
+| `06_WorkPackages/P1_Foundation/WP-P1-CI-027.md` | 13357 | `e977766730b96a6dbf5923660dcda2646e9d1db758992c0b79618f53bb1c694a` |
+| `06_WorkPackages/P1_Foundation/WP-P1-CI-032.md` | 8475 | `d7ec0802de2a5519fe1a904148976632df0259ed20e86680449f32c7eb261d56` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DATA-002.md` | 6910 | `7844008954ea126c43c206e4100aed405390c16d1a96d23f5e983f503fe77b3a` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DEV-026.md` | 7649 | `4cbdad1fc92c93f5db1a33f035a6091f174fb5a587e668345f4bca0a1ebb08e1` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DEV-029.md` | 6295 | `119cba3e8afd773c289537a321347d966718db0cb5fb268c7af0a19c5edc0b7e` |
@@ -183,7 +183,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P1_Foundation/WP-P1-PLAT-025.md` | 14157 | `92ef3de88ff70af03657a6f992ac1f96b171cebd75c14914b4fa6203572ad902` |
 | `06_WorkPackages/P1_Foundation/WP-P1-SEC-024.md` | 17390 | `65164fab288a8989c2aed6077e0761da54637ac20fb4866bace654ae9d219bfa` |
 | `06_WorkPackages/P1_Foundation/WP-P1-SEC-028.md` | 10908 | `218a0b5541ad34117dbfdfa6c9e9d8178b0202fa007383a06d7a3909f0bac360` |
-| `06_WorkPackages/P1_Foundation/WP-P1-SEC-035.md` | 11781 | `c00ab4b5d5e17fab3e32bad8527926ba79f5e8441baa14069643af809ae3c46e` |
+| `06_WorkPackages/P1_Foundation/WP-P1-SEC-035.md` | 10191 | `b1fbca7f6864b89e83456394227beba92f73a10c122419ddd24e93e8ca84d506` |
 | `06_WorkPackages/P1_Foundation/WP-P1-SEC-036.md` | 7652 | `3c7ba2e95b1f84b003f29abc99d5762413562000ba472cb9202d4edddc7d7e54` |
 | `06_WorkPackages/P1_Foundation/WP-P1-SEC-037.md` | 7903 | `9ceaa58a124e6610aca6bfb5612e917a9df0cb6756fc981e7bd5aa44bfdbf134` |
 | `06_WorkPackages/P2_Ticket_MVP/WP-P2-ADMUI-050.md` | 9612 | `13cb3f2a7b4ddb22d2d94456d9022b5ef1c1df5473a8b9f325452f68e48e9943` |
