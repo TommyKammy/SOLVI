@@ -254,13 +254,19 @@ jobs:
         # API_BASE_URL が無いと画面はエラー表示になる。axe はその画面も違反0と判定するため、
         # **描画できていること自体**を先に確かめる(偽の緑を防ぐ)。
         run: |
+          # 兼務があるため organizationId を明示する(省くと組織が決まらず、画面が空になる)。
+          # 管理画面(/ops/users, /ops/groups)は org_admin でないと中身が出ないため、
+          # 描画確認も org_admin で行う。
           COOKIE=$(curl -fsS -D - -o /dev/null -X POST http://127.0.0.1:3001/auth/login \
             -H 'content-type: application/json' \
-            -d '{"email":"agent@acme.example.test","password":"local-dev-password-1"}' \
+            -d '{"email":"org_admin@acme.example.test","password":"local-dev-password-1","organizationId":"00000000-0000-4000-9000-000000000001"}' \
             | grep -i '^set-cookie:' | head -1 | sed 's/^[Ss]et-[Cc]ookie: //' | cut -d';' -f1)
           test -n "$COOKIE"
-          curl -fsS http://127.0.0.1:3000/ops -H "cookie: $COOKIE" > /tmp/ops.html
-          grep -q '対応待ち' /tmp/ops.html
+          for path in /ops /ops/users /ops/groups; do
+            curl -fsS "http://127.0.0.1:3000$path" -H "cookie: $COOKIE" > /tmp/page.html
+            test -s /tmp/page.html
+            grep -qE '対応待ち|在籍者|担当グループ' /tmp/page.html
+          done
 
       - name: 検査用チケットの作成
         # `db:seed` は組織・利用者・グループ・SLA を作るが**チケットは作らない**。
@@ -269,7 +275,7 @@ jobs:
         run: |
           COOKIE=$(curl -fsS -D - -o /dev/null -X POST http://127.0.0.1:3001/auth/login \
             -H 'content-type: application/json' \
-            -d '{"email":"requester@acme.example.test","password":"local-dev-password-1"}' \
+            -d '{"email":"requester@acme.example.test","password":"local-dev-password-1","organizationId":"00000000-0000-4000-9000-000000000001"}' \
             | grep -i '^set-cookie:' | head -1 | sed 's/^[Ss]et-[Cc]ookie: //' | cut -d';' -f1)
           test -n "$COOKIE"
           TICKET_ID=$(curl -fsS -X POST http://127.0.0.1:3001/tickets -H "cookie: $COOKIE" \
@@ -283,7 +289,8 @@ jobs:
         env:
           A11Y_WEB_BASE: http://127.0.0.1:3000
           A11Y_API_BASE: http://127.0.0.1:3001
-          A11Y_EMAIL: agent@acme.example.test
+          # 管理画面を「権限の無い画面」として検査しないよう、org_admin で通す。
+          A11Y_EMAIL: org_admin@acme.example.test
           A11Y_PASSWORD: local-dev-password-1
           A11Y_ORG: 00000000-0000-4000-9000-000000000001
         run: |

@@ -136,3 +136,27 @@ $ psql "$DATABASE_ADMIN_URL" -Atc "SELECT id FROM ticket ORDER BY created_at LIM
 POST /tickets → 201 / id=01a24882-…
 npm run check:a11y(その id を A11Y_TICKET_ID に渡す)→ 16 画面 / violation 0
 ```
+## 追記: Codex レビュー対応(2回目)
+
+### 指摘1: 兼務があるためログインで組織を明示する
+
+seed の利用者は Acme と Beta の両方に所属する。`organizationId` を省くと組織が決まらず、
+`organizationId` が null のまま画面が空になることを実測で確認した。
+
+```text
+agent@acme.example.test / organizationId 省略 → login 200 / organizationId null
+agent@acme.example.test / organizationId 指定 → login 200 / organizationId 00000000-…-0001
+```
+
+対応: 描画確認と検査用チケット作成のログインに `organizationId` を明示した。
+
+### 指摘2: 管理画面を「権限の無い画面」として検査していた
+
+seed の `agent` は org_admin ではないため、`/ops/users` は中身が出ず、`/ops/groups` も権限表示になる。
+管理画面を本来の姿で検査するため、**描画確認と axe を org_admin で実行**するよう変更した。
+
+```text
+agent@acme.example.test     → /ops/users 中身なし / /ops/groups 中身あり(権限差)
+org_admin@acme.example.test → /ops/users 中身あり / /ops/groups 中身あり
+npm run check:a11y(org_admin + 実チケット)→ 16 画面 / violation 0
+```

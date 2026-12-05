@@ -192,3 +192,7 @@ a11y ジョブは development 構成で動かし、本番ビルドの検証は�
 Statements 49.18% / Branches 51.85% / Functions 45.59% / Lines 49.57%。
 `npm run check:a11y` → 16 画面 / violation 0(`API_BASE_URL` を設定して再実行)。
 `/ops` → 200 / 43,920 bytes / 見出しを含む。
+
+**2回目の指摘への対応**: 兼務があるためログインに `organizationId` を明示し、
+管理画面(`/ops/users`, `/ops/groups`)を本来の姿で検査するため、描画確認と axe を **org_admin** で実行する。
+実測: agent は org 未指定だと `organizationId` が null、org_admin なら両画面に中身が出る。
