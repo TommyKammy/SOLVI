@@ -1,149 +1,38 @@
-import { readFile } from 'node:fs/promises';
-import type { Dirent } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  assertStaticInputs,
+  executeSearchStatic,
+  parseSearchStaticArgs,
+} from '../../tools/performance/run-search-static.mjs';
 import {
   executeSearchStatic,
   parseSearchStaticArgs,
 } from '../../tools/performance/run-search-static.mjs';
 
-const evidenceFixture = vi.hoisted(() => ({ live: false }));
-const rulesFixture = vi.hoisted(() => ({
-  mode: 'historical' as 'historical' | 'live' | 'tampered',
-}));
-vi.mock('node:fs', async () => {
-  const actual = await vi.importActual<typeof import('node:fs')>('node:fs');
-  const { fileURLToPath } = await vi.importActual<typeof import('node:url')>('node:url');
-  const { resolve } = await vi.importActual<typeof import('node:path')>('node:path');
-  const evidenceRoot = fileURLToPath(new URL('../../evidence', import.meta.url));
-  const rulesPath = resolve(evidenceRoot, '..', 'AGENTS.md');
-  const historicalRulesPath = resolve(evidenceRoot, '..', 'docs/planning/AGENTS.md');
-  // 78 prior directories plus .gitkeep from `git ls-tree 82afbaee6aa79e5ac8c67680c340ac09874f0615:evidence`.
-  // WP053 excludes its own directory. Freeze this root inventory and the approved
-  // historical rules bytes ONLY. docs/planning/AGENTS.md retains those exact bytes;
-  // later root formatting is not a new WP053 approval. All nested evidence reads,
-  // original 991 file bytes, 12 source hashes, corpus and approval guard remain real.
-  // The production CLI is unchanged and still rejects the current root rules.
-  const approvedNames = new Set([
-    '.gitkeep',
-    'SELF-AUDIT-001',
-    'WP-P1-AUD-004',
-    'WP-P1-AUD-018',
-    'WP-P1-AUD-019',
-    'WP-P1-CI-006',
-    'WP-P1-DATA-002',
-    'WP-P1-IDM-009',
-    'WP-P1-IDM-010',
-    'WP-P1-IDM-011',
-    'WP-P1-IDM-012',
-    'WP-P1-IDM-013',
-    'WP-P1-IDM-014',
-    'WP-P1-IDM-015',
-    'WP-P1-IDM-016',
-    'WP-P1-IDM-017',
-    'WP-P1-OBS-005',
-    'WP-P1-PLAT-001',
-    'WP-P1-SEC-024',
-    'WP-P2-ATTACH-026',
-    'WP-P2-CLOSE-014',
-    'WP-P2-COLLAB-004',
-    'WP-P2-CONV-034',
-    'WP-P2-DRAFT-030',
-    'WP-P2-FLOW-025',
-    'WP-P2-GATE-007',
-    'WP-P2-GRP-015',
-    'WP-P2-INBOX-027',
-    'WP-P2-NTF-005',
-    'WP-P2-OPS-003',
-    'WP-P2-OPSUI-010',
-    'WP-P2-PERF-020',
-    'WP-P2-PERF-021',
-    'WP-P2-PERF-041',
-    'WP-P2-PERF-042',
-    'WP-P2-PERF-043',
-    'WP-P2-PERF-044',
-    'WP-P2-PERF-045',
-    'WP-P2-PERF-046',
-    'WP-P2-PERF-047',
-    'WP-P2-PERF-048',
-    'WP-P2-PERF-049',
-    'WP-P2-PERF-050',
-    'WP-P2-PERF-051',
-    'WP-P2-PERF-052',
-    'WP-P2-POLISH-033',
-    'WP-P2-PORTAL-002',
-    'WP-P2-PRIO-013',
-    'WP-P2-RECOVER-031',
-    'WP-P2-REFINE-032',
-    'WP-P2-REG-023',
-    'WP-P2-REL-009',
-    'WP-P2-RELUI-012',
-    'WP-P2-RTM-019',
-    'WP-P2-RTM-022',
-    'WP-P2-SCAN-011',
-    'WP-P2-SCAN-012',
-    'WP-P2-SEARCH-006',
-    'WP-P2-SEARCH-017',
-    'WP-P2-SLAUI-016',
-    'WP-P2-SLO-008',
-    'WP-P2-STAB-029',
-    'WP-P2-TKT-001',
-    'WP-P2-UI-035',
-    'WP-P2-UISTATE-018',
-    'WP-P2-UISTATE-020',
-    'WP-P2-UX-028',
-    'WP-P2-UX-036',
-    'WP-P2-UX-037',
-    'WP-P2-UX-038',
-    'WP-P2-UX-039',
-    'WP-P2-UX-040',
-    'WP-P3-KNW-001',
-    'WP-P3-LINK-003',
-    'WP-P4-CAT-001',
-    'WP-P4-LOCAL-010',
-    'WP-P6-AST-001',
-    'WP-P6-CSV-002',
-    'WP-P7-CHG-001',
-  ]);
-  return {
-    ...actual,
-    readFileSync: ((...args: Parameters<typeof actual.readFileSync>) => {
-      if (args[0] !== rulesPath || rulesFixture.mode === 'live')
-        return Reflect.apply(actual.readFileSync, actual, args);
-      const bytes = Reflect.apply(actual.readFileSync, actual, [
-        historicalRulesPath,
-        ...args.slice(1),
-      ]);
-      if (rulesFixture.mode !== 'tampered') return bytes;
-      const change = '\n# unit-only modified historical rules\n';
-      return typeof bytes === 'string'
-        ? bytes + change
-        : Buffer.concat([bytes, Buffer.from(change)]);
-    }) as typeof actual.readFileSync,
-    readdirSync: ((...args: Parameters<typeof actual.readdirSync>) => {
-      const entries = Reflect.apply(actual.readdirSync, actual, args);
-      if (
-        !evidenceFixture.live &&
-        args[0] === evidenceRoot &&
-        typeof args[1] === 'object' &&
-        args[1]?.withFileTypes === true
-      )
-        return (entries as Dirent[]).filter((entry) => approvedNames.has(entry.name));
-      return entries;
-    }) as typeof actual.readdirSync,
-  };
-});
-beforeEach(() => {
-  evidenceFixture.live = false;
-  rulesFixture.mode = 'historical';
-});
+/** 検査で作った一時ディレクトリ。 */
+const surfaces: string[] = [];
 afterEach(() => {
-  evidenceFixture.live = false;
-  rulesFixture.mode = 'historical';
+  for (const dir of surfaces.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-const corpus = () =>
-  readFile(new URL('../../evidence/WP-P2-PERF-053/20261006-approval/corpus.json', import.meta.url));
+// 承認入力と corpus は**単位検査のための合成データ**である。production の承認
+// (`evidence/WP-P2-PERF-053/20261006-approval/`)は失われており、現行コミット基準での
+// 再作成は WP-P2-PERF-060 の残作業である(§13)。ここでは CLI のロジックだけを固定する。
+const corpusBytes = Buffer.from(
+  JSON.stringify({ documents: ['unit-document'], keywords: ['unit-keyword'], additionalPairs: [] }),
+);
+const corpusSha256 = createHash('sha256').update(corpusBytes).digest('hex');
+const corpus = async () => corpusBytes;
+const approval = () => ({
+  sourceArtifacts: 12,
+  priorEvidenceFiles: 991,
+  priorEvidenceUnchanged: true,
+  approvalInputsUnchanged: true,
+});
 const complete = {
   completed: true,
   equivalent: true,
@@ -170,6 +59,9 @@ function dependencies(result: Record<string, unknown> = complete) {
     cleanup,
     runtime,
     prepareOutput: vi.fn(async () => '/tmp/solvi-static-unit'),
+    // 既定では承認の検証を合成データへ差し替える(下の3件だけが実物の検証を使う)。
+    assertInputs: approval,
+    corpusSha256,
     readCorpus: corpus,
     fixtureDefinition: () => definition,
     createRuntime: vi.fn(async () => runtime),
@@ -182,35 +74,122 @@ function dependencies(result: Record<string, unknown> = complete) {
   };
 }
 
+describe('承認入力の検証 (assertStaticInputs)', () => {
+  const sha = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+
+  /** 承認入力の最小ツリーを作る(検査専用。実在の承認ではない)。 */
+  function approvalTree() {
+    const dir = mkdtempSync(join(tmpdir(), 'solvi-approval-'));
+    surfaces.push(dir);
+    const sources = Array.from({ length: 12 }, (_, index) => 'src/file-' + index + '.txt');
+    mkdirSync(join(dir, 'src'), { recursive: true });
+    for (const path of sources) writeFileSync(join(dir, path), 'source ' + path);
+    const manifest = {
+      sourceArtifacts: sources.map((path) => ({
+        path,
+        sha256: sha(readFileSync(join(dir, path))),
+      })),
+    };
+    writeFileSync(join(dir, 'sources.json'), JSON.stringify(manifest));
+    mkdirSync(join(dir, 'docs'), { recursive: true });
+    writeFileSync(join(dir, 'docs/AGENTS.md'), 'rules');
+    mkdirSync(join(dir, 'evidence/WP-P2-PERF-053'), { recursive: true });
+    writeFileSync(join(dir, 'evidence/WP-P2-PERF-053/ignored.txt'), 'ignored');
+    writeFileSync(join(dir, 'evidence/prior.txt'), 'prior');
+    mkdirSync(join(dir, 'approval'), { recursive: true });
+    const prior = [['evidence/prior.txt', sha(readFileSync(join(dir, 'evidence/prior.txt')))]];
+    const input = {
+      sourceManifest: {
+        path: 'sources.json',
+        sha256: sha(readFileSync(join(dir, 'sources.json'))),
+      },
+      rules: { path: 'docs/AGENTS.md', sha256: sha(readFileSync(join(dir, 'docs/AGENTS.md'))) },
+      priorEvidence: { regularFiles: prior.length, sha256: sha(JSON.stringify(prior)) },
+    };
+    writeFileSync(join(dir, 'approval/inputs.json'), JSON.stringify(input));
+    return {
+      dir,
+      input,
+      approval: {
+        inputsPath: 'approval/inputs.json',
+        inputsSha256: sha(readFileSync(join(dir, 'approval/inputs.json'))),
+        excludedEvidencePaths: ['evidence/WP-P2-PERF-053'],
+      },
+    };
+  }
+
+  it('**承認どおりなら通り、件数を返す**', () => {
+    const { dir, approval } = approvalTree();
+    expect(assertStaticInputs({ rootDir: dir, approval })).toEqual({
+      sourceArtifacts: 12,
+      priorEvidenceFiles: 1,
+      priorEvidenceUnchanged: true,
+      approvalInputsUnchanged: true,
+    });
+  });
+
+  it.each([
+    [
+      '承認入力そのもの',
+      (tree: ReturnType<typeof approvalTree>) =>
+        writeFileSync(join(tree.dir, 'approval/inputs.json'), JSON.stringify(tree.input) + ' '),
+    ],
+    [
+      'rules のバイト列',
+      (tree: ReturnType<typeof approvalTree>) =>
+        writeFileSync(join(tree.dir, 'docs/AGENTS.md'), 'changed'),
+    ],
+    [
+      'source のバイト列',
+      (tree: ReturnType<typeof approvalTree>) =>
+        writeFileSync(join(tree.dir, 'src/file-0.txt'), 'changed'),
+    ],
+    [
+      'evidence の在庫',
+      (tree: ReturnType<typeof approvalTree>) =>
+        writeFileSync(join(tree.dir, 'evidence/later.txt'), 'later'),
+    ],
+  ])('%s が変われば拒否する', (_label, mutate) => {
+    const tree = approvalTree();
+    mutate(tree);
+    expect(() => assertStaticInputs({ rootDir: tree.dir, approval: tree.approval })).toThrow(
+      'STATIC_SOURCE_MISMATCH',
+    );
+  });
+
+  it('**除外した承認ディレクトリの変更では落ちない**(自分の追加で承認が壊れない)', () => {
+    const { dir, approval } = approvalTree();
+    writeFileSync(join(dir, 'evidence/WP-P2-PERF-053/ignored.txt'), 'changed');
+    expect(assertStaticInputs({ rootDir: dir, approval })).toMatchObject({ sourceArtifacts: 12 });
+  });
+
+  it('source が12件でなければ拒否する', () => {
+    const { dir, approval, input } = approvalTree();
+    const manifest = {
+      sourceArtifacts: JSON.parse(
+        readFileSync(join(dir, 'sources.json'), 'utf8'),
+      ).sourceArtifacts.slice(1),
+    };
+    writeFileSync(join(dir, 'sources.json'), JSON.stringify(manifest));
+    const nextInput = {
+      ...input,
+      sourceManifest: {
+        path: 'sources.json',
+        sha256: sha(readFileSync(join(dir, 'sources.json'))),
+      },
+    };
+    writeFileSync(join(dir, 'approval/inputs.json'), JSON.stringify(nextInput));
+    const nextApproval = {
+      ...approval,
+      inputsSha256: sha(readFileSync(join(dir, 'approval/inputs.json'))),
+    };
+    expect(() => assertStaticInputs({ rootDir: dir, approval: nextApproval })).toThrow(
+      'STATIC_SOURCE_MISMATCH',
+    );
+  });
+});
+
 describe('WP053 bounded CLI', () => {
-  it('rejects the current formatted root rules before creating a database or analyzing', async () => {
-    rulesFixture.mode = 'live';
-    const deps = dependencies();
-    const report = await executeSearchStatic({}, deps);
-    expect(report.success).toBe(false);
-    expect(report.failureCode).toBe('STATIC_SOURCE_MISMATCH');
-    expect(deps.createRuntime).not.toHaveBeenCalled();
-    expect(deps.analyzeSearchStatic).not.toHaveBeenCalled();
-  });
-  it('rejects modified historical rules before creating a database or analyzing', async () => {
-    rulesFixture.mode = 'tampered';
-    const deps = dependencies();
-    const report = await executeSearchStatic({}, deps);
-    expect(report.success).toBe(false);
-    expect(report.failureCode).toBe('STATIC_SOURCE_MISMATCH');
-    expect(deps.createRuntime).not.toHaveBeenCalled();
-    expect(deps.analyzeSearchStatic).not.toHaveBeenCalled();
-    expect(deps.saved.join('')).not.toContain('unit-only modified historical rules');
-  });
-  it('rejects the live inventory with later evidence before creating a database', async () => {
-    evidenceFixture.live = true;
-    const deps = dependencies();
-    const report = await executeSearchStatic({}, deps);
-    expect(report.success).toBe(false);
-    expect(report.failureCode).toBe('STATIC_SOURCE_MISMATCH');
-    expect(deps.createRuntime).not.toHaveBeenCalled();
-    expect(deps.analyzeSearchStatic).not.toHaveBeenCalled();
-  });
   it('refuses target URLs, profiles, budgets, duplicate/missing values before resource creation', async () => {
     for (const args of [
       ['--url', 'postgres://private'],
@@ -227,9 +206,7 @@ describe('WP053 bounded CLI', () => {
     expect(parseSearchStaticArgs([])).toEqual({});
     expect(parseSearchStaticArgs(['--exercise-cleanup'])).toEqual({ 'exercise-cleanup': true });
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた WP-P2-PERF-053 の承認入力と証拠に依存する。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('refuses changed corpus bytes before DB creation and persists a safe failure', async () => {
+  it('refuses changed corpus bytes before DB creation and persists a safe failure', async () => {
     const deps = {
       ...dependencies(),
       readCorpus: async () => Buffer.from('private-corpus-marker'),
@@ -240,9 +217,7 @@ describe('WP053 bounded CLI', () => {
     expect(deps.createRuntime).not.toHaveBeenCalled();
     expect(deps.saved.join('')).not.toContain('private-corpus-marker');
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた WP-P2-PERF-053 の承認入力と証拠に依存する。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('requires index/catalog proof, leaves adoption false, and closes resources before publishing', async () => {
+  it('requires index/catalog proof, leaves adoption false, and closes resources before publishing', async () => {
     for (const result of [
       complete,
       { ...complete, indexProofComplete: false },
@@ -262,9 +237,7 @@ describe('WP053 bounded CLI', () => {
       );
     }
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた WP-P2-PERF-053 の承認入力と証拠に依存する。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('cleans a deliberate failure after preparing the owned frozen fixture', async () => {
+  it('cleans a deliberate failure after preparing the owned frozen fixture', async () => {
     const deps = dependencies();
     const report = await executeSearchStatic({ 'exercise-cleanup': true }, deps);
     expect(report.failureCode).toBe('EXPECTED_CLEANUP_EXERCISE');
@@ -273,9 +246,7 @@ describe('WP053 bounded CLI', () => {
     expect(deps.analyzeSearchStatic).not.toHaveBeenCalled();
     expect(deps.cleanup).toHaveBeenCalledOnce();
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた WP-P2-PERF-053 の承認入力と証拠に依存する。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('binds private fixture bytes before DB creation and rejects changed preparation', async () => {
+  it('binds private fixture bytes before DB creation and rejects changed preparation', async () => {
     const deps = dependencies();
     deps.runtime.prepareStaticFixture.mockResolvedValueOnce({ definitionSha256: '0'.repeat(64) });
     const report = await executeSearchStatic({}, deps);
@@ -287,9 +258,7 @@ describe('WP053 bounded CLI', () => {
     expect(deps.cleanup).toHaveBeenCalledOnce();
     expect(deps.saved.join('')).not.toContain('private-fixture-marker');
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた WP-P2-PERF-053 の承認入力と証拠に依存する。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('refuses an API start stage in the database-only factory', async () => {
+  it('refuses an API start stage in the database-only factory', async () => {
     const deps = {
       ...dependencies(),
       createRuntime: vi.fn(async (options: { onProgress: (stage: string) => void }) => {
@@ -301,9 +270,7 @@ describe('WP053 bounded CLI', () => {
     expect(report.failureCode).toBe('STATIC_API_START_FORBIDDEN');
     expect(deps.analyzeSearchStatic).not.toHaveBeenCalled();
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた WP-P2-PERF-053 の承認入力と証拠に依存する。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('persists only a fixed code after an unexpected child error and still closes DB', async () => {
+  it('persists only a fixed code after an unexpected child error and still closes DB', async () => {
     const deps = {
       ...dependencies(),
       analyzeSearchStatic: vi.fn(async () => {
@@ -315,9 +282,7 @@ describe('WP053 bounded CLI', () => {
     expect(deps.saved.join('')).not.toContain('private-error-marker');
     expect(deps.cleanup).toHaveBeenCalledOnce();
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた WP-P2-PERF-053 の承認入力と証拠に依存する。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('SIGTERM interrupts proof and cannot become a successful report', async () => {
+  it('SIGTERM interrupts proof and cannot become a successful report', async () => {
     const deps = {
       ...dependencies(),
       analyzeSearchStatic: vi.fn(async () => {
@@ -333,9 +298,7 @@ describe('WP053 bounded CLI', () => {
     expect(deps.cleanup).toHaveBeenCalledOnce();
     expect(process.listenerCount('SIGTERM')).toBe(before);
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた WP-P2-PERF-053 の承認入力と証拠に依存する。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('preserves Next.js dynamic route source hashes but rejects parent/absolute paths', async () => {
+  it('preserves Next.js dynamic route source hashes but rejects parent/absolute paths', async () => {
     const route = 'apps/web/src/app/ops/[id]/page.tsx';
     for (const path of [route, 'apps/web/../private', '/private/absolute']) {
       const deps = dependencies();

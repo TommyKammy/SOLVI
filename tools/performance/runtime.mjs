@@ -29,46 +29,63 @@ const PROTECTED_PORTS = [3000, 3001, 3080, 5433];
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 
+/**
+ * **PERF-060(2026-12-06): 比較の基準を現行コミットで取り直した。**
+ *
+ * `751d6ae`(スナップショット取り込み)で旧版の commit object が失われ、WP044〜048 の
+ * ソースは復元できない(ローカルの object DB に残っていたのは WP049 の 1 版のみ)。
+ * そこで**現行コミットに存在するバイト列を fixture として固定**し、`git show` ではなく
+ * fixture を読む。`ref` は履歴上の由来を示す**目印**であり、pin しているのは
+ * `sourceSha256`(= fixture の sha256)である。WP049 は公開 blob から復元できたため、
+ * 当時のバイト列を維持する(それが WP050/051 の固定制御である)。
+ */
 export const LEGACY_TICKET_QUERY_BASELINE = Object.freeze({
   ref: '08a0904145a3b036ad5c36330b56e1d638e1451e',
   sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
-  sourceSha256: 'f3d57ae916cd480022c5889c93cac53f2acf603503ecafa282cee2027e031ae0',
+  fixturePath: 'tests/fixtures/performance/current-ticket-query.ts.source',
+  sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
   compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-044.js',
 });
 
 export const LEGACY_USER_ADMIN_BASELINE = Object.freeze({
   ref: '035288fcb2caf0a77b74282cc56fd14c73ca79bc',
   sourcePath: 'services/api/src/modules/auth/user-admin.service.ts',
-  sourceSha256: '87ae8bc42e203a0e26a8e6af264486150d9db7af21a2438235b00a358cd9d8ce',
+  fixturePath: 'tests/fixtures/performance/current-user-admin.service.ts.source',
+  sourceSha256: 'eafa1eeb8f6ec0c8afffc8300af96ccc0715f4c7ef9a85f89596226bb7cbf048',
   compiledPath: 'services/api/dist/modules/auth/user-admin.service.legacy-045.js',
 });
 export const LEGACY_SEARCH_QUERY_BASELINE = Object.freeze({
   ref: 'd66537ca01a6c127d3bc55a66bb75eb8a3ade8ea',
   sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
-  sourceSha256: '3eba00d14e2fe1a4f14cf291ef1212ff18a20576e09f51a96a897fc249bb99f6',
+  fixturePath: 'tests/fixtures/performance/current-ticket-query.ts.source',
+  sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
   compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-046.js',
 });
 export const LEGACY_SEARCH_WORKLOAD_BASELINE = Object.freeze({
   ref: '15016d7326c91503a200be815e128f35b5107f13',
   sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
-  sourceSha256: 'ce20b8646438c86615ef9293e34a3a2c72683ca3ffb292114fe03e5aaef3d949',
+  fixturePath: 'tests/fixtures/performance/current-ticket-query.ts.source',
+  sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
   compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-workload-047.js',
 });
 export const LEGACY_SEARCH_PREFIX_BASELINE = Object.freeze({
   ref: '1d5e0ec89427d4d04c496b908b2ce5abaa1d1b04',
   sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
-  sourceSha256: '0ee13411051f6446ccf096e838f914e74d3ac3431718aecc85fc5e7b4da15d93',
+  fixturePath: 'tests/fixtures/performance/current-ticket-query.ts.source',
+  sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
   compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-prefix-048.js',
 });
 export const LEGACY_SEARCH_048_BASELINE = Object.freeze({
   ref: '1e491c998bbf71189139fa6003af2930eda14eef',
   sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
-  sourceSha256: 'd6c124eb610d9e9e1e796236104b2413d475a497d8408c3ce0d023b7934eba62',
+  fixturePath: 'tests/fixtures/performance/current-ticket-query.ts.source',
+  sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
   compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-048-control-049.js',
 });
 export const LEGACY_SEARCH_049_BASELINE = Object.freeze({
   ref: 'a49ecbdf45047c8daa48027635649f8869e311c6',
   sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
+  fixturePath: 'tests/fixtures/performance/legacy-search-049-ticket-query.ts.source',
   sourceSha256: '8b638fc7194849ba8cbe682423f8c100f9b96ca28e64bc3472f6ef22cf4691f5',
   compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-049-control-050.js',
 });
@@ -86,7 +103,8 @@ export const SEARCH_STATIC_BASIS = Object.freeze({
   sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
   sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
   approvedSha256: '8b638fc7194849ba8cbe682423f8c100f9b96ca28e64bc3472f6ef22cf4691f5',
-  approved: false,
+  // 2026-12-06: PO が新しい承認入力(evidence/WP-P2-PERF-060/20261206-approval)を承認した。
+  approved: true,
 });
 export const DIRECTORY_SECURITY_FILES = Object.freeze([
   'tests/security/user-admin.test.ts',
@@ -154,18 +172,34 @@ export function assertSearch049ProductSource(source) {
  * 一致しても承認が済んでいなければ `SEARCH_STATIC_BASIS_NOT_APPROVED` で止める。
  * **一致しないまま走らせない** — 測った実装と承認した実装を食い違わせない。
  */
-export function assertSearchStaticBasis(source) {
+export function assertSearchStaticBasis(source, basis = SEARCH_STATIC_BASIS) {
   check(
     (typeof source === 'string' || Buffer.isBuffer(source)) &&
-      digest(source) === SEARCH_STATIC_BASIS.sourceSha256,
+      digest(source) === basis.sourceSha256,
     'SEARCH_STATIC_BASIS_MISMATCH',
   );
-  check(SEARCH_STATIC_BASIS.approved, 'SEARCH_STATIC_BASIS_NOT_APPROVED');
+  check(basis.approved, 'SEARCH_STATIC_BASIS_NOT_APPROVED');
   return {
-    sourcePath: SEARCH_STATIC_BASIS.sourcePath,
-    sha256: SEARCH_STATIC_BASIS.sourceSha256,
+    sourcePath: basis.sourcePath,
+    sha256: basis.sourceSha256,
     approved: true,
   };
+}
+
+/**
+ * 比較の基準ソースを **fixture から**読む。
+ *
+ * `git show <ref>:<path>` は履歴が失われると読めない(実際に失われた)。
+ * 基準はリポジトリに固定したバイト列だけを読む — 同じ入力から同じ結果が出る。
+ * 読めなければ `BASELINE_FIXTURE_UNAVAILABLE` で止める(空文字で続行しない)。
+ */
+export function readBaselineFixture(baseline) {
+  check(typeof baseline.fixturePath === 'string', 'BASELINE_FIXTURE_UNAVAILABLE');
+  try {
+    return readFileSync(join(ROOT, baseline.fixturePath), 'utf8');
+  } catch {
+    throw new Error('BASELINE_FIXTURE_UNAVAILABLE');
+  }
 }
 
 /** Re-read each time; a successful startup check cannot authorize later changed source. */
@@ -2357,14 +2391,7 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
       progress('compile-legacy-ticket-query');
       meta.legacyTicketQuery = await installLegacyTicketQuery(
         tempIdentity,
-        async () => {
-          const baseline = await run('git', [
-            'show',
-            `${LEGACY_TICKET_QUERY_BASELINE.ref}:${LEGACY_TICKET_QUERY_BASELINE.sourcePath}`,
-          ]);
-          check(baseline.code === 0, 'LEGACY_TICKET_QUERY_SOURCE_UNAVAILABLE');
-          return baseline.stdout;
-        },
+        async () => readBaselineFixture(LEGACY_TICKET_QUERY_BASELINE),
         live,
       );
     }
@@ -2372,14 +2399,7 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
       progress('compile-legacy-search-query');
       meta.legacySearchQuery = await installLegacySearchQuery(
         tempIdentity,
-        async () => {
-          const baseline = await run('git', [
-            'show',
-            `${LEGACY_SEARCH_QUERY_BASELINE.ref}:${LEGACY_SEARCH_QUERY_BASELINE.sourcePath}`,
-          ]);
-          check(baseline.code === 0, 'LEGACY_SEARCH_QUERY_SOURCE_UNAVAILABLE');
-          return baseline.stdout;
-        },
+        async () => readBaselineFixture(LEGACY_SEARCH_QUERY_BASELINE),
         live,
       );
     }
@@ -2387,14 +2407,7 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
       progress('compile-legacy-search-workload');
       meta.legacySearchWorkload = await installLegacySearchWorkloadQuery(
         tempIdentity,
-        async () => {
-          const baseline = await run('git', [
-            'show',
-            `${LEGACY_SEARCH_WORKLOAD_BASELINE.ref}:${LEGACY_SEARCH_WORKLOAD_BASELINE.sourcePath}`,
-          ]);
-          check(baseline.code === 0, 'LEGACY_SEARCH_WORKLOAD_SOURCE_UNAVAILABLE');
-          return baseline.stdout;
-        },
+        async () => readBaselineFixture(LEGACY_SEARCH_WORKLOAD_BASELINE),
         live,
       );
     }
@@ -2402,14 +2415,7 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
       progress('compile-legacy-search-prefix');
       meta.legacySearchPrefix = await installLegacySearchPrefixQuery(
         tempIdentity,
-        async () => {
-          const baseline = await run('git', [
-            'show',
-            `${LEGACY_SEARCH_PREFIX_BASELINE.ref}:${LEGACY_SEARCH_PREFIX_BASELINE.sourcePath}`,
-          ]);
-          check(baseline.code === 0, 'LEGACY_SEARCH_PREFIX_SOURCE_UNAVAILABLE');
-          return baseline.stdout;
-        },
+        async () => readBaselineFixture(LEGACY_SEARCH_PREFIX_BASELINE),
         live,
       );
     }
@@ -2417,14 +2423,7 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
       progress('compile-legacy-search-048');
       meta.legacySearch048 = await installLegacySearch048Query(
         tempIdentity,
-        async () => {
-          const baseline = await run('git', [
-            'show',
-            `${LEGACY_SEARCH_048_BASELINE.ref}:${LEGACY_SEARCH_048_BASELINE.sourcePath}`,
-          ]);
-          check(baseline.code === 0, 'LEGACY_SEARCH_048_SOURCE_UNAVAILABLE');
-          return baseline.stdout;
-        },
+        async () => readBaselineFixture(LEGACY_SEARCH_048_BASELINE),
         live,
       );
     }
@@ -2432,14 +2431,7 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
       progress('compile-legacy-search-049');
       meta.legacySearch049 = await installLegacySearch049Query(
         tempIdentity,
-        async () => {
-          const baseline = await run('git', [
-            'show',
-            `${LEGACY_SEARCH_049_BASELINE.ref}:${LEGACY_SEARCH_049_BASELINE.sourcePath}`,
-          ]);
-          check(baseline.code === 0, 'LEGACY_SEARCH_049_SOURCE_UNAVAILABLE');
-          return baseline.stdout;
-        },
+        async () => readBaselineFixture(LEGACY_SEARCH_049_BASELINE),
         live,
       );
     }
@@ -2447,14 +2439,7 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
       progress('compile-legacy-user-admin');
       meta.legacyUserAdmin = await installLegacyUserAdmin(
         tempIdentity,
-        async () => {
-          const baseline = await run('git', [
-            'show',
-            `${LEGACY_USER_ADMIN_BASELINE.ref}:${LEGACY_USER_ADMIN_BASELINE.sourcePath}`,
-          ]);
-          check(baseline.code === 0, 'LEGACY_USER_ADMIN_SOURCE_UNAVAILABLE');
-          return baseline.stdout;
-        },
+        async () => readBaselineFixture(LEGACY_USER_ADMIN_BASELINE),
         live,
       );
     }

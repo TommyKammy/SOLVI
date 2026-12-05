@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "workPackage": "WP-P2-PERF-053",
+  "approvedBy": "WP-P2-PERF-060",
+  "corpus": {
+    "path": "evidence/WP-P2-PERF-060/20261206-approval/corpus.json",
+    "sha256": "bfb7a59270bc187d4aa50bc4d5d75bb3bf586b11f43bf54e424b9f20eddbc746"
+  },
+  "sourceManifest": {
+    "path": "evidence/WP-P2-PERF-060/20261206-approval/sources.json",
+    "sha256": "47ff85383005d0264af5952bb3be4db2d1ba1d0bf396f59cad2eedfed966b44a"
+  },
+  "rules": {
+    "path": "docs/planning/AGENTS.md",
+    "sha256": "9140be18c5a8c80d11af04b922da96e2cf74575a4e570f653a6f39e023bf18be"
+  },
+  "priorEvidence": {
+    "regularFiles": 2613,
+    "sha256": "fd079e8def1b62a5fe5ce49e034cf142935eed1fceb2735e8944303a36f4a57e"
+  }
+}

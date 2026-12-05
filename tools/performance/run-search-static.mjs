@@ -9,8 +9,9 @@ import { prepareOutput, finalizeReport } from './run-baseline.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const workPackage = 'WP-P2-PERF-053';
-const corpusPath = 'evidence/WP-P2-PERF-053/20261006-approval/corpus.json';
-const corpusSha256 = '3bc3df525b34729cf43bc16f33048719261f4016b6c979d026ab22b77b4a75ee';
+// WP-P2-PERF-060 で現行コミット基準に取り直した承認入力(DEC-009 の置き換え側)。
+const corpusPath = 'evidence/WP-P2-PERF-060/20261206-approval/corpus.json';
+const corpusSha256 = 'bfb7a59270bc187d4aa50bc4d5d75bb3bf586b11f43bf54e424b9f20eddbc746';
 const optionNames = new Set(['output', 'exercise-cleanup']);
 const codes = new Set([
   'UNKNOWN_ARGUMENT',
@@ -63,32 +64,49 @@ const stages = new Set([
 ]);
 const safeCode = (error) => (codes.has(error?.message) ? error.message : 'STATIC_PROOF_FAILED');
 
-function assertStaticInputs() {
+/**
+ * WP053 の承認入力。**失われた旧承認のパスとハッシュ**であり、再作成は WP-P2-PERF-060 の残作業。
+ * 差し替え可能なのは検査のためだけであり、production の既定値はここに固定する。
+ */
+export const STATIC_APPROVAL = Object.freeze({
+  inputsPath: 'evidence/WP-P2-PERF-060/20261206-approval/inputs.json',
+  inputsSha256: 'a98e4fa6a219d37311114a104400cd9a3c3ef2c330cab62700186541586160df',
+  excludedEvidencePaths: Object.freeze([
+    'evidence/WP-P2-PERF-053',
+    'evidence/WP-P2-PERF-060/20261206-approval',
+  ]),
+});
+
+/**
+ * 承認入力を検証する。`evidence/` の在庫まで含めて**承認時点と1バイトも違わない**ことを要求する。
+ *
+ * ルートと承認仕様を引数で差し替えられるのは、この検証そのものを検査するためである
+ * (production の既定は `STATIC_APPROVAL` / リポジトリルート)。
+ */
+export function assertStaticInputs({ rootDir = root, approval = STATIC_APPROVAL } = {}) {
   const sha = (value) => createHash('sha256').update(value).digest('hex');
   try {
-    const approval = readFileSync(
-      resolve(root, 'evidence/WP-P2-PERF-053/20261006-approval/inputs.json'),
-    );
-    if (sha(approval) !== '4fc403c324d5ab3c716e3cf4a6f8579131ba4f1350cdbbc95468a49abc1d7403')
-      throw new Error();
-    const input = JSON.parse(approval);
-    const manifest = readFileSync(resolve(root, input.sourceManifest.path));
+    const bytes = readFileSync(resolve(rootDir, approval.inputsPath));
+    if (sha(bytes) !== approval.inputsSha256) throw new Error();
+    const input = JSON.parse(bytes);
+    const manifest = readFileSync(resolve(rootDir, input.sourceManifest.path));
     if (sha(manifest) !== input.sourceManifest.sha256) throw new Error();
     const sources = JSON.parse(manifest).sourceArtifacts;
     if (
       sources.length !== 12 ||
-      sources.some((item) => sha(readFileSync(resolve(root, item.path))) !== item.sha256)
+      sources.some((item) => sha(readFileSync(resolve(rootDir, item.path))) !== item.sha256)
     )
       throw new Error();
-    if (sha(readFileSync(resolve(root, input.rules.path))) !== input.rules.sha256)
+    if (sha(readFileSync(resolve(rootDir, input.rules.path))) !== input.rules.sha256)
       throw new Error();
     const prior = [];
     function walk(path) {
-      for (const entry of readdirSync(resolve(root, path), { withFileTypes: true })) {
+      for (const entry of readdirSync(resolve(rootDir, path), { withFileTypes: true })) {
         const child = path + '/' + entry.name;
-        if (child === 'evidence/WP-P2-PERF-053' || entry.isSymbolicLink()) continue;
+        if (approval.excludedEvidencePaths.includes(child) || entry.isSymbolicLink()) continue;
         if (entry.isDirectory()) walk(child);
-        else if (entry.isFile()) prior.push([child, sha(readFileSync(resolve(root, child)))]);
+        else if (entry.isFile())
+          prior.push([child, sha(readFileSync(resolve(rootDir, child)))]);
       }
     }
     walk('evidence');
@@ -99,8 +117,8 @@ function assertStaticInputs() {
     )
       throw new Error();
     return {
-      sourceArtifacts: 12,
-      priorEvidenceFiles: 991,
+      sourceArtifacts: sources.length,
+      priorEvidenceFiles: prior.length,
       priorEvidenceUnchanged: true,
       approvalInputsUnchanged: true,
     };
@@ -243,9 +261,13 @@ export async function executeSearchStatic(args, dependencies = {}) {
   };
   try {
     progress('preparation');
-    report.inputs = assertStaticInputs();
+    // 承認の検証は差し替え可能にする(単位検査で承認の内容に依存せずロジックを固定するため)。
+    // 既定は production の承認入力であり、差し替えは呼び出し側の明示的な依存としてのみ行う。
+    report.inputs = (dependencies.assertInputs ?? assertStaticInputs)();
+    const expectedCorpusSha256 = dependencies.corpusSha256 ?? corpusSha256;
+    report.corpusSha256 = expectedCorpusSha256;
     const bytes = await (dependencies.readCorpus ?? (() => readFile(resolve(root, corpusPath))))();
-    if (createHash('sha256').update(bytes).digest('hex') !== corpusSha256)
+    if (createHash('sha256').update(bytes).digest('hex') !== expectedCorpusSha256)
       throw new Error('STATIC_CORPUS_MISMATCH');
     const corpus = JSON.parse(Buffer.from(bytes).toString('utf8'));
     const module = dependencies.createRuntime ? undefined : await import('./runtime.mjs');

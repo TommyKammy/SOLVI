@@ -1,0 +1,112 @@
+{
+  "documents": [
+    "create index concurrently on search posting",
+    "postgres trigram gin index for ticket search",
+    "ticket number TKT-000001 subject body",
+    "the quick brown fox jumps over the lazy dog",
+    "a",
+    "ab",
+    "abc",
+    "prefix search with a short token",
+    "combined subject and body projection",
+    "needle qxzneedle inside a ticket body",
+    "another needle jkv inside a ticket body",
+    "uppercase ABC and lowercase abc in one document",
+    "wildcard percent % and underscore _ characters",
+    "trailing spaces are preserved   ",
+    "repeated repeated repeated repeated tokens",
+    "mixed mixed CASE case Tokens tokens here",
+    "チケット検索の対象になる本文です",
+    "経費精算の申請について確認をお願いします",
+    "請求書の添付ファイルを確認しました",
+    "東京都渋谷区の配送状況について",
+    "インシデント対応の記録をまとめます",
+    "ナレッジベースの記事を更新しました",
+    "承認フローの設定を変更しました",
+    "障害復旧の手順を確認してください",
+    "日本語とEnglishが混在する文書です",
+    "全角スペースを含む　文書です",
+    "絵文字😀を含む文書です",
+    "結合文字 é を含む文書です",
+    "長い文書の確認用に同じ語を繰り返します 検索 検索 検索",
+    "数字 12345 と記号 !@#$%^&*() を含む",
+    "null ではない空でない文書",
+    "最後の文書です final document"
+  ],
+  "keywords": [
+    "index",
+    "trigram",
+    "ticket",
+    "search",
+    "quick",
+    "abc",
+    "qxzneedle",
+    "jkv",
+    "combined",
+    "repeated",
+    "チケット",
+    "経費",
+    "検索",
+    "文書",
+    "absent-token-01",
+    "absent-token-02",
+    "absent-token-03",
+    "absent-token-04",
+    "absent-token-05",
+    "zzz",
+    "qqq",
+    "xyz",
+    "TKT",
+    "fox",
+    "lazy",
+    "needle",
+    "ABC",
+    "percent",
+    "mixed",
+    "数字",
+    "記号",
+    "final"
+  ],
+  "additionalPairs": [
+    {
+      "document": "東京都の経費精算",
+      "keyword": "経費精算"
+    },
+    {
+      "document": "チケット検索の高速化",
+      "keyword": "高速化"
+    },
+    {
+      "document": "incident response ticket",
+      "keyword": "ticket"
+    },
+    {
+      "document": "trigram matching works",
+      "keyword": "trigram"
+    },
+    {
+      "document": "qxzneedle appears here",
+      "keyword": "qxzneedle"
+    },
+    {
+      "document": "mixed CASE Tokens",
+      "keyword": "Tokens"
+    },
+    {
+      "document": "請求書と領収書",
+      "keyword": "請求書"
+    },
+    {
+      "document": "ナレッジベースの更新",
+      "keyword": "ナレッジ"
+    },
+    {
+      "document": "abc prefix match",
+      "keyword": "abc"
+    },
+    {
+      "document": "最終確認 final check",
+      "keyword": "final"
+    }
+  ]
+}

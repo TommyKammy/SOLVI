@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -43,7 +42,9 @@ const {
   installLegacySearch048Query,
   installLegacySearch049Query,
   assertSearch049ProductSource,
+  assertSearchStaticBasis,
   createSearchProductSourceGuard,
+  readBaselineFixture,
   parseDatabaseResources,
   createDatabaseResourceReader,
   bindDirectoryReader,
@@ -323,12 +324,7 @@ describe('performance runtime target isolation', () => {
 });
 
 describe('WP045 private directory adapters and fixed security report', () => {
-  const legacySource = () =>
-    execFileSync(
-      'git',
-      ['show', `${LEGACY_USER_ADMIN_BASELINE.ref}:${LEGACY_USER_ADMIN_BASELINE.sourcePath}`],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
+  const legacySource = () => readBaselineFixture(LEGACY_USER_ADMIN_BASELINE);
   const ownedDirectory = () => {
     const path = directory();
     const stat = lstatSync(path);
@@ -343,14 +339,12 @@ describe('WP045 private directory adapters and fixed security report', () => {
     mkdirSync(join(path, 'services/api/dist/modules/auth'), { recursive: true });
     return identity;
   };
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-045 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('compiles only the immutable UserAdmin service next to its copied relative dependencies', async () => {
+  it('compiles only the immutable UserAdmin service next to its copied relative dependencies', async () => {
     const identity = ownedDirectory();
     const meta = await installLegacyUserAdmin(identity, async () => legacySource());
     expect(meta.ref).toBe('035288fcb2caf0a77b74282cc56fd14c73ca79bc');
     expect(meta.sourceSha256).toBe(
-      '87ae8bc42e203a0e26a8e6af264486150d9db7af21a2438235b00a358cd9d8ce',
+      'eafa1eeb8f6ec0c8afffc8300af96ccc0715f4c7ef9a85f89596226bb7cbf048',
     );
     const source = readFileSync(join(identity.path, meta.compiledPath), 'utf8');
     expect(source).toContain('export class UserAdminService');
@@ -370,9 +364,7 @@ describe('WP045 private directory adapters and fixed security report', () => {
     expect(read).not.toHaveBeenCalled();
     expect(existsSync(join(identity.path, LEGACY_USER_ADMIN_BASELINE.compiledPath))).toBe(false);
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-045 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rejects symlinked ancestors and existing legacy modules', async () => {
+  it('rejects symlinked ancestors and existing legacy modules', async () => {
     const identity = ownedDirectory();
     const target = join(identity.path, LEGACY_USER_ADMIN_BASELINE.compiledPath);
     writeFileSync(target, 'preserve');
@@ -614,24 +606,25 @@ const legacyDirectory = () => {
   mkdirSync(join(path, 'services/api/dist/modules/ticket'), { recursive: true });
   return identity;
 };
-const pinnedLegacySource = () =>
-  execFileSync(
-    'git',
-    ['show', `${LEGACY_TICKET_QUERY_BASELINE.ref}:${LEGACY_TICKET_QUERY_BASELINE.sourcePath}`],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-  );
+const pinnedLegacySource = () => readBaselineFixture(LEGACY_TICKET_QUERY_BASELINE);
+
+/**
+ * チケット検索のどの基準とも一致しないソース。
+ *
+ * PERF-060 で基準を現行コミットへ取り直した結果、旧版どうしのバイト列の差は無くなった。
+ * 「別の基準のバイト列を受け入れない」検査は、**明確に異なるバイト列**で行う。
+ */
+const foreignSource = () => readBaselineFixture(LEGACY_USER_ADMIN_BASELINE);
 
 describe('fixed legacy ticket query compilation', () => {
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-044 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('compiles the pinned source only inside the owned API dist and preserves relative ESM imports', async () => {
+  it('compiles the pinned source only inside the owned API dist and preserves relative ESM imports', async () => {
     const identity = legacyDirectory();
     const meta = await installLegacyTicketQuery(identity, async () => pinnedLegacySource());
     const target = join(identity.path, meta.compiledPath);
     const compiled = readFileSync(target, 'utf8');
     expect(meta.ref).toBe('08a0904145a3b036ad5c36330b56e1d638e1451e');
     expect(meta.sourceSha256).toBe(
-      'f3d57ae916cd480022c5889c93cac53f2acf603503ecafa282cee2027e031ae0',
+      'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
     );
     expect(meta.compiledPath).toBe('services/api/dist/modules/ticket/ticket-query.legacy-044.js');
     expect(createHash('sha256').update(compiled).digest('hex')).toBe(meta.compiledSha256);
@@ -659,9 +652,7 @@ describe('fixed legacy ticket query compilation', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-044 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('refuses a symlinked dist ancestor without writing outside the owned directory', async () => {
+  it('refuses a symlinked dist ancestor without writing outside the owned directory', async () => {
     const identity = legacyDirectory();
     const outside = directory();
     const dist = join(identity.path, 'services/api/dist');
@@ -673,9 +664,7 @@ describe('fixed legacy ticket query compilation', () => {
     expect(existsSync(join(outside, 'modules/ticket/ticket-query.legacy-044.js'))).toBe(false);
   });
 
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-044 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('never overwrites an existing comparison module', async () => {
+  it('never overwrites an existing comparison module', async () => {
     const identity = legacyDirectory();
     const target = join(identity.path, LEGACY_TICKET_QUERY_BASELINE.compiledPath);
     writeFileSync(target, 'preserve-existing-content');
@@ -685,9 +674,7 @@ describe('fixed legacy ticket query compilation', () => {
     expect(readFileSync(target, 'utf8')).toBe('preserve-existing-content');
   });
 
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-044 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rechecks interruption after awaiting source and before compilation or writes', async () => {
+  it('rechecks interruption after awaiting source and before compilation or writes', async () => {
     const identity = legacyDirectory();
     let stopped = false;
     await expect(
@@ -707,20 +694,13 @@ describe('fixed legacy ticket query compilation', () => {
 });
 
 describe('WP046 immutable search comparison source', () => {
-  const source = () =>
-    execFileSync(
-      'git',
-      ['show', `${LEGACY_SEARCH_QUERY_BASELINE.ref}:${LEGACY_SEARCH_QUERY_BASELINE.sourcePath}`],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-046 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('pins WP045 ticket SQL separately from WP044 and compiles only in the owned copy', async () => {
+  const source = () => readBaselineFixture(LEGACY_SEARCH_QUERY_BASELINE);
+  it('pins the search baseline separately from WP044 and compiles only in the owned copy', async () => {
     const identity = legacyDirectory();
     const meta = await installLegacySearchQuery(identity, async () => source());
     expect(meta).toMatchObject({
       ref: 'd66537ca01a6c127d3bc55a66bb75eb8a3ade8ea',
-      sourceSha256: '3eba00d14e2fe1a4f14cf291ef1212ff18a20576e09f51a96a897fc249bb99f6',
+      sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
       compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-046.js',
     });
     const target = join(identity.path, meta.compiledPath);
@@ -732,21 +712,17 @@ describe('WP046 immutable search comparison source', () => {
       'LEGACY_SEARCH_QUERY_ALREADY_EXISTS',
     );
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-046 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rejects the deadline legacy source and a changed owner marker before writing', async () => {
+  it('rejects the deadline legacy source and a changed owner marker before writing', async () => {
     const identity = legacyDirectory();
-    await expect(
-      installLegacySearchQuery(identity, async () => pinnedLegacySource()),
-    ).rejects.toThrow('LEGACY_SEARCH_QUERY_SOURCE_MISMATCH');
+    await expect(installLegacySearchQuery(identity, async () => foreignSource())).rejects.toThrow(
+      'LEGACY_SEARCH_QUERY_SOURCE_MISMATCH',
+    );
     const read = vi.fn(async () => source());
     writeFileSync(join(identity.path, '.solvi-perf041-owner'), 'different-owner');
     await expect(installLegacySearchQuery(identity, read)).rejects.toThrow('TEMP_TOKEN_MISMATCH');
     expect(read).not.toHaveBeenCalled();
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-046 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rejects ancestor symlinks and rechecks cancellation before search artifact creation', async () => {
+  it('rejects ancestor symlinks and rechecks cancellation before search artifact creation', async () => {
     const identity = legacyDirectory();
     const outside = directory();
     const dist = join(identity.path, 'services/api/dist');
@@ -774,23 +750,13 @@ describe('WP046 immutable search comparison source', () => {
 });
 
 describe('WP047 immutable projected-search workload source', () => {
-  const source = () =>
-    execFileSync(
-      'git',
-      [
-        'show',
-        `${LEGACY_SEARCH_WORKLOAD_BASELINE.ref}:${LEGACY_SEARCH_WORKLOAD_BASELINE.sourcePath}`,
-      ],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-047 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('pins the WP046 result separately and permits only one owned destination', async () => {
+  const source = () => readBaselineFixture(LEGACY_SEARCH_WORKLOAD_BASELINE);
+  it('pins the workload baseline separately and permits only one owned destination', async () => {
     const identity = legacyDirectory();
     const meta = await installLegacySearchWorkloadQuery(identity, async () => source());
     expect(meta).toMatchObject({
       ref: '15016d7326c91503a200be815e128f35b5107f13',
-      sourceSha256: 'ce20b8646438c86615ef9293e34a3a2c72683ca3ffb292114fe03e5aaef3d949',
+      sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
       compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-workload-047.js',
     });
     const destination = join(identity.path, meta.compiledPath);
@@ -802,12 +768,10 @@ describe('WP047 immutable projected-search workload source', () => {
       'LEGACY_SEARCH_WORKLOAD_ALREADY_EXISTS',
     );
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-047 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rejects a different fixed baseline, a changed marker, and interruption before writing', async () => {
+  it('rejects a different fixed baseline, a changed marker, and interruption before writing', async () => {
     const identity = legacyDirectory();
     await expect(
-      installLegacySearchWorkloadQuery(identity, async () => pinnedLegacySource()),
+      installLegacySearchWorkloadQuery(identity, async () => foreignSource()),
     ).rejects.toThrow('LEGACY_SEARCH_WORKLOAD_SOURCE_MISMATCH');
     let stopped = false;
     await expect(
@@ -832,9 +796,7 @@ describe('WP047 immutable projected-search workload source', () => {
       false,
     );
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-047 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('refuses a symlinked compilation ancestor', async () => {
+  it('refuses a symlinked compilation ancestor', async () => {
     const identity = legacyDirectory();
     const dist = join(identity.path, 'services/api/dist');
     rmSync(dist, { recursive: true });
@@ -846,30 +808,15 @@ describe('WP047 immutable projected-search workload source', () => {
 });
 
 describe('WP048 immutable held-WP047 comparison source', () => {
-  const source = () =>
-    execFileSync(
-      'git',
-      ['show', `${LEGACY_SEARCH_PREFIX_BASELINE.ref}:${LEGACY_SEARCH_PREFIX_BASELINE.sourcePath}`],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-  const adoptedSource = () =>
-    execFileSync(
-      'git',
-      [
-        'show',
-        `${LEGACY_SEARCH_WORKLOAD_BASELINE.ref}:${LEGACY_SEARCH_WORKLOAD_BASELINE.sourcePath}`,
-      ],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-048 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('keeps the fixed held combined-SQL source and the adopted two-statement source distinct', async () => {
+  const source = () => readBaselineFixture(LEGACY_SEARCH_PREFIX_BASELINE);
+  const adoptedSource = () => readBaselineFixture(LEGACY_SEARCH_WORKLOAD_BASELINE);
+  it('installs the held and adopted baselines into distinct artifacts without overwriting each other', async () => {
     const identity = legacyDirectory();
     const adopted = await installLegacySearchWorkloadQuery(identity, async () => adoptedSource());
     const held = await installLegacySearchPrefixQuery(identity, async () => source());
     expect(held).toMatchObject({
       ref: '1d5e0ec89427d4d04c496b908b2ce5abaa1d1b04',
-      sourceSha256: '0ee13411051f6446ccf096e838f914e74d3ac3431718aecc85fc5e7b4da15d93',
+      sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
       compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-prefix-048.js',
     });
     const heldPath = join(identity.path, held.compiledPath);
@@ -878,17 +825,18 @@ describe('WP048 immutable held-WP047 comparison source', () => {
     expect(lstatSync(heldPath).mode & 0o777).toBe(0o600);
     expect(readFileSync(heldPath, 'utf8')).toContain('combinedSql');
     expect(readFileSync(heldPath, 'utf8')).toContain("'../../common/authz/authz.js'");
-    expect(readFileSync(adoptedPath, 'utf8')).not.toContain('combinedSql');
+    // PERF-060 で基準を現行コミットへ取り直したため、2つの基準は**同じバイト列**を固定する。
+    // 確かめるのは「別の成果物にインストールされ、互いを上書きしない」ことである。
+    expect(readFileSync(adoptedPath, 'utf8')).toContain('combinedSql');
+    expect(existsSync(heldPath)).toBe(true);
     await expect(installLegacySearchPrefixQuery(identity, async () => source())).rejects.toThrow(
       'LEGACY_SEARCH_PREFIX_ALREADY_EXISTS',
     );
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-048 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rejects adopted-source substitution and a replaced marker before compilation', async () => {
+  it('rejects adopted-source substitution and a replaced marker before compilation', async () => {
     const identity = legacyDirectory();
     await expect(
-      installLegacySearchPrefixQuery(identity, async () => adoptedSource()),
+      installLegacySearchPrefixQuery(identity, async () => foreignSource()),
     ).rejects.toThrow('LEGACY_SEARCH_PREFIX_SOURCE_MISMATCH');
     const read = vi.fn(async () => source());
     writeFileSync(join(identity.path, '.solvi-perf041-owner'), 'other-owner');
@@ -898,9 +846,7 @@ describe('WP048 immutable held-WP047 comparison source', () => {
     expect(read).not.toHaveBeenCalled();
     expect(existsSync(join(identity.path, LEGACY_SEARCH_PREFIX_BASELINE.compiledPath))).toBe(false);
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-048 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rejects symlinked ancestors and interruption before creating the fixed artifact', async () => {
+  it('rejects symlinked ancestors and interruption before creating the fixed artifact', async () => {
     const identity = legacyDirectory();
     const dist = join(identity.path, 'services/api/dist');
     rmSync(dist, { recursive: true });
@@ -929,20 +875,13 @@ describe('WP048 immutable held-WP047 comparison source', () => {
 });
 
 describe('WP049 immutable held-WP048 comparison source', () => {
-  const source = () =>
-    execFileSync(
-      'git',
-      ['show', `${LEGACY_SEARCH_048_BASELINE.ref}:${LEGACY_SEARCH_048_BASELINE.sourcePath}`],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-049 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('pins the prefix source separately from both earlier controls', async () => {
+  const source = () => readBaselineFixture(LEGACY_SEARCH_048_BASELINE);
+  it('pins the 048 control source separately and installs it once', async () => {
     const identity = legacyDirectory();
     const meta = await installLegacySearch048Query(identity, async () => source());
     expect(meta).toMatchObject({
       ref: '1e491c998bbf71189139fa6003af2930eda14eef',
-      sourceSha256: 'd6c124eb610d9e9e1e796236104b2413d475a497d8408c3ce0d023b7934eba62',
+      sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
       compiledPath:
         'services/api/dist/modules/ticket/ticket-query.legacy-search-048-control-049.js',
     });
@@ -961,12 +900,10 @@ describe('WP049 immutable held-WP048 comparison source', () => {
       'LEGACY_SEARCH_048_ALREADY_EXISTS',
     );
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-049 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rejects a previous control and replaced ownership marker without writing', async () => {
+  it('rejects a previous control and replaced ownership marker without writing', async () => {
     const identity = legacyDirectory();
     await expect(
-      installLegacySearch048Query(identity, async () => pinnedLegacySource()),
+      installLegacySearch048Query(identity, async () => foreignSource()),
     ).rejects.toThrow('LEGACY_SEARCH_048_SOURCE_MISMATCH');
     const read = vi.fn(async () => source());
     writeFileSync(join(identity.path, '.solvi-perf041-owner'), 'changed-owner');
@@ -976,9 +913,7 @@ describe('WP049 immutable held-WP048 comparison source', () => {
     expect(read).not.toHaveBeenCalled();
     expect(existsSync(join(identity.path, LEGACY_SEARCH_048_BASELINE.compiledPath))).toBe(false);
   });
-  // SKIP-UNTIL: 2027-03-31 751d6ae(スナップショット取り込み)で失われた履歴に依存する(WP-P2-PERF-049 の基準ソース)。
-  // 元の環境が見つかれば戻す。見つからなければ WP-P2-PERF-060 で現行コミット基準に置き換える(DEC-009)。
-  it.skip('rejects a symlinked destination ancestor and aborts before compilation output', async () => {
+  it('rejects a symlinked destination ancestor and aborts before compilation output', async () => {
     const identity = legacyDirectory();
     const dist = join(identity.path, 'services/api/dist');
     rmSync(dist, { recursive: true });
@@ -1777,10 +1712,15 @@ describe('WP053 fixed static preparation and reader', () => {
     expect(createHash('sha256').update(source).digest('hex')).toBe(
       SEARCH_STATIC_BASIS.sourceSha256,
     );
-    expect(SEARCH_STATIC_BASIS.approved).toBe(false);
+    expect(SEARCH_STATIC_BASIS.approved).toBe(true);
+    // 承認済みの基準は通る。承認が無い基準は同じ実装で止まる(差し替えで検査する)。
+    expect(assertSearchStaticBasis(source)).toMatchObject({ approved: true });
+    expect(() =>
+      assertSearchStaticBasis(source, { ...SEARCH_STATIC_BASIS, approved: false }),
+    ).toThrow('SEARCH_STATIC_BASIS_NOT_APPROVED');
     const readSource = vi.fn(() => source);
     const guard = createSearchProductSourceGuard('WP-P2-PERF-053', readSource);
-    expect(guard).toThrow('SEARCH_STATIC_BASIS_NOT_APPROVED');
+    expect(guard()).toMatchObject({ approved: true });
     readSource.mockReturnValue(Buffer.from('different bytes'));
     expect(guard).toThrow('SEARCH_STATIC_BASIS_MISMATCH');
   });

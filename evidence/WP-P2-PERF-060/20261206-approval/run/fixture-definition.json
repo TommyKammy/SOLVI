@@ -1,0 +1,7 @@
+{
+  "definitionSha256": "dda7d56e3ebd3014eea348a901f2e3fa2a21e2d65181bd3e5a1afa80b7f5872d",
+  "ticketRows": 4096,
+  "overriddenRows": 16,
+  "recipe": "ADR0037-E3",
+  "privatePayloadPublished": false
+}
