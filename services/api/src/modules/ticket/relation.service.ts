@@ -8,6 +8,7 @@ import {
   type AuthzContext,
   type RoleCode,
 } from '../../common/authz/authz.js';
+import { TICKET_READ_POLICY } from './ticket-visibility-policy.js';
 
 /**
  * チケットの関連付けとMerge(FR-TKT-010 / FR-TKT-011)。
@@ -43,10 +44,8 @@ export interface RelatedTicketSummary {
   role: 'related' | 'parent' | 'child';
 }
 
-const READ_POLICY = {
-  organizationWide: ['agent', 'org_admin', 'auditor', 'platform_admin'] as RoleCode[],
-  allowOwner: true,
-};
+// 関連付けは**両側**のチケットを読めることが前提である。
+// 閲覧判定は `ticket-visibility-policy.ts` の共有定義を使う(写しを置かない)。
 
 /** 関連付け・Merge を行えるロール。依頼者には許可しない。 */
 const MUTATE_ROLES: readonly RoleCode[] = ['agent', 'org_admin', 'platform_admin'];
@@ -102,7 +101,7 @@ export class RelationService {
       requireAccess(
         ctx,
         { organizationId: ticket.organization_id, ownerUserId: ticket.requester_id },
-        READ_POLICY,
+        TICKET_READ_POLICY,
         'チケット',
       );
     }
@@ -138,7 +137,7 @@ export class RelationService {
       requireAccess(
         ctx,
         { organizationId: ticket.organization_id, ownerUserId: ticket.requester_id },
-        READ_POLICY,
+        TICKET_READ_POLICY,
         'チケット',
       );
     } catch {
@@ -269,7 +268,7 @@ export class RelationService {
         organizationId: ticketRows[0]!.organization_id,
         ownerUserId: ticketRows[0]!.requester_id,
       },
-      READ_POLICY,
+      TICKET_READ_POLICY,
       'チケット',
     );
 

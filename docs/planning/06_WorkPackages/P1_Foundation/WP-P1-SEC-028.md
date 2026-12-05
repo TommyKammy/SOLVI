@@ -73,11 +73,17 @@ NFR-SEC-001(Organization境界の二層防御)と NFR-SEC-002(最小権限)に�
 - `services/api/src/modules/ticket/ticket.routes.ts`(可視判定の出力が変わる場合のみ)
 - `services/api/src/common/authz/authz.ts`(`assertCanSwitchOrganization` の対象ロールを見直す場合のみ)
 - `tests/unit/ticket-visibility-policy.test.ts`(新規。DB不要)
+- `tests/unit/ticket-search-state-prefix.test.ts`(§4 追記。下記)
+- `tests/unit/ticket-search-workload.test.ts`(§4 追記。下記)
 - `tests/security/ticket-list.test.ts`
 - `tests/security/ticket-routes.test.ts`
 - `docs/planning/00_Index/00.6_Decision_Register.md`
 - `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-SEC-028.md`
 - `evidence/WP-P1-SEC-028/`
+
+### §4 追記(2026-12-05、実装中に判明)
+
+`tests/unit/ticket-search-state-prefix.test.ts` と `tests/unit/ticket-search-workload.test.ts` は、**旧い不整合な可視前提**(= `platform_auditor` を組織全体の参照者として扱う)を固定していた。fail closed への変更に伴い、skip・削除ではなく新しい期待へ更新する必要がある。実装中に判明した必須の随伴変更であり、§4 に追記する。**POの承認を要する**(スコープの事後拡張であるため)。
 
 ## 5. Out of Scope
 
@@ -156,4 +162,21 @@ NFR-SEC-001(Organization境界の二層防御)と NFR-SEC-002(最小権限)に�
 
 | Date | Actor | Commit/PR | Result | Evidence | Notes |
 |---|---|---|---|---|---|
-| 2026-12-05 | lead (DeepSeek Harness) | (未コミット) | Review | `evidence/WP-P1-SEC-028/` | 起票。実装は別ブランチ。DB検証は未実行 |
+| 2026-12-05 | lead (DeepSeek Harness) | 起票 | Review | `evidence/WP-P1-DEV-026/20261205-1608/README.md` | ガバナンスWPで起票 |
+| 2026-12-05 | impl-sec-028 (DeepSeek Harness) | (本ブランチ、未マージ) | **Blocked** | `evidence/WP-P1-SEC-028/20261205-1618/README.md` | 下記 |
+
+### 2026-12-05 実装(マージ不可 / 性能再現ガードと衝突)
+
+**変更ファイル**: 新規 `ticket-visibility-policy.ts`、`ticket-query.ts`、`ticket.service.ts`、`collaboration.service.ts`、`relation.service.ts`、テスト4本(新規2・更新2)、`tests/unit/ticket-search-state-prefix.test.ts` と `tests/unit/ticket-search-workload.test.ts`(§4 追記)、`00.6_Decision_Register.md`(DEC-010)。
+
+**Migration**: なし。rollback は PR の revert。
+
+**検証**: `npx vitest run tests/unit/ticket-visibility-policy.test.ts` 26 passed、`npm run typecheck` exit 0、`npm run check:architecture` exit 0(287ファイル)、変更ファイル単体の eslint exit 0。全体 `npx vitest run tests/unit` は **1 failed / 4944 passed / 26 skipped**。
+
+**失敗(マージ阻害)**: `tests/unit/performance-runtime.test.ts` の `WP053 fixed static preparation and reader > permits only WP053 and binds its container/source guard to the fixed049 bytes`。`tools/performance/runtime.mjs` の `assertSearch049ProductSource` が **`ticket-query.ts` の現物バイト列**を WP-P2-PERF-049 時点の sha256 に固定している。可視ロールの修正は `ticket-query.ts` の変更を避けられないため、このガードが落ちる。
+
+**未解決(要判断)**: 性能再現ガードの基準をどう更新するか。(a) WP-P2-PERF-060 で現行コミット基準へ再基準化する(既存の skip コメントと DEC-009 が示す方向)まで本WPを待たせる、(b) ガードを「版付きの製品ソース」に変える(性能測定の再実施が必要)、(c) 可視修正を `ticket-query.ts` 以外の経路で行う(一覧と詳細の単一ポリシー原則を崩すため非推奨)。**PO/性能担当の判断なしに基準値を書き換えない。**
+
+**DB依存テスト**: `npm run test:security -- tests/security/ticket-list.test.ts tests/security/ticket-routes.test.ts` は **未実行**(PostgreSQL 起動不可)。Done にしない。
+
+**セキュリティ影響**: 認可の変更。`platform_auditor` の組織内チケット一覧可視を外す(fail closed、DEC-010)。秘密の新規開示は生じない。人間のセキュリティレビュー必須(AGENTS.md §1.16)。

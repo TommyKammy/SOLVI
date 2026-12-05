@@ -74,12 +74,21 @@ describe('single-state ordered prefix eligibility', () => {
     expect(built.countSql).not.toContain(stateEquality);
   });
 
-  it.each(['agent', 'auditor', 'org_admin', 'platform_admin', 'platform_auditor'] as const)(
+  it.each(['agent', 'auditor', 'org_admin', 'platform_admin'] as const)(
     'allows an effective organization-wide %s role',
     (role) => {
       expect(cte(query({}, context(role)).combinedSql, 'probe_keys')).toContain(stateEquality);
     },
   );
+
+  it('keeps platform_auditor on the authorized own prefix (fail closed / WP-P1-SEC-028)', () => {
+    // platform_auditor は組織内チケットの一覧可視を持たない(詳細側に合わせる)。
+    const built = query({}, context('platform_auditor'));
+    expect(cte(built.combinedSql, 'probe_keys')).toBe(
+      'SELECT t.id, t.created_at FROM ticket t WHERE t.organization_id = $1 AND t.requester_id = $2 ORDER BY t.created_at DESC, t.id DESC LIMIT $5',
+    );
+    expect(built.countParams).toEqual([organizationId, actorId, ['new'], '%合%']);
+  });
 
   it.each(['requester', 'approver'] as const)(
     'retains the authorized own prefix for %s',

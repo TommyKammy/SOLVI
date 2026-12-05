@@ -33,6 +33,7 @@ import {
   type ListOptions,
   type Cursor,
 } from './ticket-query.js';
+import { TICKET_READ_POLICY } from './ticket-visibility-policy.js';
 
 /**
  * チケットのアプリケーションサービス。
@@ -131,12 +132,13 @@ export interface TransitionInput {
  */
 const SYSTEM_ACTOR_ID = '00000000-0000-4000-8000-000000000000';
 
-/** 一覧・詳細の閲覧ポリシー。担当者は組織内全件、依頼者は自分の分のみ。 */
-const READ_POLICY = {
-  organizationWide: ['agent', 'org_admin', 'auditor', 'platform_admin'] as const,
-  allowOwner: true,
-};
-/** 状態を動かせるのは担当側のみ。依頼者は取消のみ別途許可する。 */
+/**
+ * 状態を動かせるのは担当側のみ。依頼者は取消のみ別途許可する。
+ *
+ * **閲覧ポリシー(`ticket-visibility-policy.ts`)とは混ぜない。**
+ * 「見られる」と「状態を動かせる」は別であり、混ぜると閲覧を広げたつもりで
+ * 遷移まで広がる。`platform_auditor` はどちらにも含めない(fail closed)。
+ */
 const TRANSITION_POLICY = {
   organizationWide: ['agent', 'org_admin', 'platform_admin'] as const,
   allowOwner: false,
@@ -372,7 +374,7 @@ export class TicketService {
     requireAccess(
       ctx,
       { organizationId: ticket.organizationId, ownerUserId: ticket.requesterId },
-      { organizationWide: [...READ_POLICY.organizationWide], allowOwner: READ_POLICY.allowOwner },
+      TICKET_READ_POLICY,
       'チケット',
     );
     return ticket;

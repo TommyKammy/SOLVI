@@ -1,5 +1,6 @@
 import { Problems, type Priority, type TicketState } from '@solvi/shared';
 import { hasRole, type AuthzContext, type RoleCode } from '../../common/authz/authz.js';
+import { TICKET_READ_POLICY } from './ticket-visibility-policy.js';
 
 /**
  * 一覧クエリの組み立て(FR-TKT-006 / NFR-SEC-006)。
@@ -12,14 +13,17 @@ import { hasRole, type AuthzContext, type RoleCode } from '../../common/authz/au
  * (文字列連結でSQLを組み立てない / 脅威 T-03)。
  */
 
-/** 組織内の全チケットを見られるロール */
-const ORGANIZATION_WIDE_ROLES: readonly RoleCode[] = [
-  'agent',
-  'org_admin',
-  'auditor',
-  'platform_admin',
-  'platform_auditor',
-];
+/**
+ * 組織内の全チケットを見られるロール。
+ *
+ * **自前の配列を置かない。** 定義は `ticket-visibility-policy.ts` の1か所だけであり、
+ * ここはそれを参照する。写しを持つと、片方だけ直したときに一覧と詳細で
+ * 可視集合が食い違う(以前は一覧だけが `platform_auditor` を含んでいた)。
+ *
+ * `platform_auditor` がこの配列に無いのは**意図である**。組織をまたいで監査する
+ * ロールであり、組織内チケットの一覧可視は与えない(fail closed / WP-P1-SEC-028)。
+ */
+const ORGANIZATION_WIDE_ROLES: readonly RoleCode[] = TICKET_READ_POLICY.organizationWide;
 
 /** ソート可能な列。ここにない値は受け付けない。 */
 const SORTABLE_COLUMNS = {

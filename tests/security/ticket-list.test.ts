@@ -4,6 +4,9 @@
  * 一覧は「条件に合う全件」を返すため、認可が絞り込みに入っていないと
  * 一度に大量に漏れる。ここでは件数を数えるだけでなく、
  * **他者・他組織のIDが1件も混ざらないこと**を集合として確認する。
+ *
+ * WP-P1-SEC-028: `platform_auditor` は組織内チケットの一覧可視を持たない
+ * (詳細側に合わせて fail closed)。`auditor` など他のロールの可視範囲は変えない。
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
@@ -22,6 +25,8 @@ let pool: pg.Pool;
 let admin: pg.Client;
 let denials: PoolDenialRecorder;
 const users = new Map<string, string>();
+/** platform 束縛は organization_id = NULL なので、users のキーは 'null:<code>' になる。 */
+let platformAuditorId: string | undefined;
 
 const ctxFor = (userId: string, roleCode: string, orgId: string): AuthzContext => ({
   principal: {
@@ -74,6 +79,7 @@ beforeAll(async () => {
      WHERE rb.source = 'seed' AND u.status = 'active'
   `);
   for (const row of rows) users.set(`${row.organization_id}:${row.role_code}`, row.user_id);
+  platformAuditorId = users.get('null:platform_auditor');
 });
 
 afterAll(async () => {
@@ -152,6 +158,39 @@ describe('一覧の権限絞り込み (NFR-SEC-006 / 脅威 T-02)', () => {
     expect(result.scope).toBe('organization');
   });
 
+  it('**platform_auditor の一覧は組織全件を返さない**(fail closed / WP-P1-SEC-028)', async () => {
+    const s = await seedTickets();
+    expect(platformAuditorId).toBeTruthy();
+
+    const result = await inOrg(ORG_A, (c) =>
+      svc(c).list(ctxFor(platformAuditorId!, 'platform_auditor', ORG_A), { limit: 100 }),
+    );
+
+    // 一覧の範囲は「自分の分」であり、組織内の全件(5件)ではない。
+    expect(result.scope).toBe('own');
+    expect(result.total).toBe(0);
+    expect(result.items).toHaveLength(0);
+    for (const foreign of [...s.byRequesterA, ...s.byApproverA]) {
+      expect(result.items.map((t) => t.id)).not.toContain(foreign);
+    }
+  });
+
+  it.each(['agent', 'org_admin', 'auditor', 'platform_admin'] as const)(
+    '%s は従来どおり組織内の全件を見られる(可視範囲を変えない)',
+    async (roleCode) => {
+      const s = await seedTickets();
+      // 読み取りのみで、所有者判定にも依らない。チケットを持たない固定IDで確かめる。
+      const ctx = ctxFor('00000000-0000-4000-8000-0000000000cc', roleCode, ORG_A);
+      const result = await inOrg(ORG_A, (c) => svc(c).list(ctx, { limit: 100 }));
+
+      const ids = new Set(result.items.map((t) => t.id));
+      expect(result.scope).toBe('organization');
+      expect(ids.size).toBe(5); // requesterA 3 + approverA 2
+      for (const id of [...s.byRequesterA, ...s.byApproverA]) expect(ids.has(id)).toBe(true);
+      for (const foreign of s.inOrgB) expect(ids.has(foreign)).toBe(false);
+    },
+  );
+
   it('件数(total)も権限で絞られる(全体件数を漏らさない)', async () => {
     const s = await seedTickets();
     const asRequester = await inOrg(ORG_A, (c) =>
@@ -187,6 +226,18 @@ describe('一覧の権限絞り込み (NFR-SEC-006 / 脅威 T-02)', () => {
     expect(whereClause(agentQuery.countSql)).toBe('t.organization_id = $1');
     expect(agentQuery.params).toEqual([ORG_A, agentQuery.limit]);
     expect(agentQuery.countParams).toEqual([ORG_A]);
+
+    // platform_auditor は一覧でも組織全体の可視ロールに含めない(WP-P1-SEC-028)。
+    // 詳細が 404 になるロールが、一覧でだけ全件を見られてはならない。
+    const platformAuditorQuery = buildListQuery(ctxFor('u3', 'platform_auditor', ORG_A));
+    expect(whereClause(platformAuditorQuery.sql)).toBe(
+      't.organization_id = $1 AND t.requester_id = $2',
+    );
+    expect(whereClause(platformAuditorQuery.countSql)).toBe(
+      't.organization_id = $1 AND t.requester_id = $2',
+    );
+    expect(platformAuditorQuery.params).toEqual([ORG_A, 'u3', platformAuditorQuery.limit]);
+    expect(platformAuditorQuery.countParams).toEqual([ORG_A, 'u3']);
   });
 });
 
