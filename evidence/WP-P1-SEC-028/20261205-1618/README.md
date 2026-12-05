@@ -128,3 +128,39 @@ platform_auditor の可視集合は「自分の起票のみ」で一致する。
    未充足であり、リードの判断が必要。
 6. 人間のセキュリティレビュー(AGENTS.md §1.16)は未実施。リード/レビュアーが行う。
 6. コミットはしていない(レビュー後にリードが行う)。§13 Execution Log もリードが追記する。
+
+---
+
+## 7. 追記: 2026-12-05 マージ可能化(PR #35)
+
+### 7.1 前回の未解決事項の解消
+
+| # | 前回の状態 | 今回 |
+|---|---|---|
+| 1 | DB依存テスト未実行 | **実行済み**。CI と同じ PostgreSQL/SeaweedFS/ClamAV(同一 digest、amd64 エミュレーション)で `ticket-list` + `ticket-routes` **46 passed**。全セキュリティスイートも 44 files / 1196 passed |
+| 2 | `performance-runtime` が1件失敗 | **解消(fail closed)**。`SEARCH_STATIC_BASIS` に現物(`c8493ea3…`)を記録し `approved: false` とした。WP053 の静的準備は `SEARCH_STATIC_BASIS_NOT_APPROVED` で停止し、承認入力の再作成・承認は [[WP-P2-PERF-060]] で行う。履歴上の `LEGACY_SEARCH_049_BASELINE` は不変 |
+| 5 | `npm run lint` が全体で失敗(既存46 errors) | **成功**。原因だった `evidence/WP-P3-KNWUI-061/prototype/*.js` は PR #33 で削除済み |
+| 6 | 人間のセキュリティレビュー未実施 | **未実施のまま**(PR #35 のレビューで行う) |
+| 7 | 未コミット | コミット済み(ブランチ `wp/WP-P1-SEC-028`、PR #35) |
+
+### 7.2 実行した検証(このブランチ)
+
+| コマンド | 終了コード | 結果 |
+|---|---|---|
+| `npx vitest run tests/unit` | 0 | 128 files / 4995 passed / 26 skipped(既存の承認済み skip) |
+| `npx vitest run tests/security`(CI 条件) | 0 | 44 files / 1196 passed |
+| `npx vitest run tests/security/ticket-list.test.ts tests/security/ticket-routes.test.ts` | 0 | 46 passed |
+| `npm run typecheck` | 0 | 全 workspace |
+| `npm run lint` | 0 | 全体 |
+| `npm run format:check` | 0 | 全ファイル |
+| `npm run check:all` | 0 | paths / architecture / images / skips / unwired / traceability / workpackages |
+| `node tools/check_allowed_paths.mjs --changed --wp WP-P1-SEC-028 --base main` | 0 | 18 paths OK |
+
+### 7.3 性能基準の移動(§4 追記)
+
+- `tools/performance/runtime.mjs`: `SEARCH_STATIC_BASIS`(現物 `c8493ea3…` / approved: false)と
+  `assertSearchStaticBasis` を追加した。`createSearchProductSourceGuard` は WP053 だけ新しい基準を使い、
+  050/051 は従来どおり `LEGACY_SEARCH_049_BASELINE` を使う。
+- `tests/unit/performance-runtime.test.ts`: 「現物の sha256 が記録と一致すること」「承認までは走らないこと」を
+  固定した。製品の実装が動けばテストが落ちる。
+- 性能目標値・閾値・計測結果は変更していない。
