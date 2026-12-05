@@ -95,15 +95,21 @@ export class AttachmentScanner {
       failed: 0,
       skipped: 0,
     };
-    const rows = await this.claim();
-    summary.scanned = rows.length;
-
-    // **ロックは接続に属する。** プールから都度借りると別の接続になり、
-    // 掴んだつもりのロックが効かない。周回のあいだ同じ接続を保持する。
-    const locker = await this.pool.connect();
+    // **周回で借りる接続は1本だけ。** 候補の取得も、添付のロックも、
+    // 状態の読み書きもこの接続で行う。
+    //
+    // 助言ロックは接続に属するため、書き込みのために別の接続を借りると
+    // 「ロックを持つ接続」と「借り直す接続」の2本を同時に握ることになる。
+    // ワーカーは30秒ごとに周回を重ねる(services/worker/src/main.ts)ので、
+    // プール上限(5)に達すると、どの周回も次の接続を待ったまま止まる —
+    // 解放に到達できないため永久に解けない。1本で完結させればこの循環は作れない。
+    const client = await this.pool.connect();
     try {
+      const rows = await this.claim(client);
+      summary.scanned = rows.length;
+
       for (const row of rows) {
-        if (!(await this.tryLockAttachment(locker, row.id))) {
+        if (!(await this.tryLockAttachment(client, row.id))) {
           // 他のワーカーが昇格中、または削除が実体の削除と直列化している。
           // **待たない。** 待つと1件の詰まりが周回全体を止める。
           summary.skipped += 1;
@@ -111,9 +117,9 @@ export class AttachmentScanner {
         }
         let outcome: ScanOutcome;
         try {
-          outcome = await this.scanOne(row);
+          outcome = await this.scanOne(client, row);
         } finally {
-          await this.unlockAttachment(locker, row.id);
+          await this.unlockAttachment(client, row.id);
         }
         if (outcome === 'skipped') {
           summary.skipped += 1;
@@ -123,7 +129,7 @@ export class AttachmentScanner {
         recordAttachmentScan(outcome);
       }
     } finally {
-      locker.release();
+      client.release();
     }
     return summary;
   }
@@ -175,8 +181,7 @@ export class AttachmentScanner {
    * 助言ロックを取ったうえで状態を読み直して決める(`scanPending`)。
    * 候補が重複しても、ロックを掴めなかった側は触らずに次へ回る。
    */
-  private async claim(): Promise<PendingRow[]> {
-    const client = await this.pool.connect();
+  private async claim(client: pg.PoolClient): Promise<PendingRow[]> {
     try {
       await client.query('BEGIN');
       await client.query("SELECT set_config('app.scanner', 'on', true)");
@@ -196,19 +201,17 @@ export class AttachmentScanner {
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;
-    } finally {
-      client.release();
     }
   }
 
-  private async scanOne(row: PendingRow): Promise<ScanOutcome> {
+  private async scanOne(client: pg.PoolClient, row: PendingRow): Promise<ScanOutcome> {
     return withSpan(
       'attachment.scan',
       { 'attachment.size_bytes': Number(row.size_bytes) },
       async () => {
         // **ロックの内側で状態を取り直す。** claim からここまでに削除・昇格が
         // 起きていれば、実体を読まず、書かず、結果も書かない。
-        if (!(await this.stillPending(row))) return 'skipped';
+        if (!(await this.stillPending(client, row))) return 'skipped';
 
         // 検疫鍵があればそこが「クライアントが書ける唯一の場所」。無ければ旧行(昇格前のデータ)。
         const sourceKey = row.quarantine_key ?? row.storage_key;
@@ -218,7 +221,7 @@ export class AttachmentScanner {
         } catch (error) {
           // 実体を読めない。アップロードが完了していない可能性がある。
           // **clean にはしない。**
-          await this.recordAttempt(row, `実体を取得できません: ${describe(error)}`);
+          await this.recordAttempt(client, row, `実体を取得できません: ${describe(error)}`);
           return 'deferred';
         }
 
@@ -226,6 +229,7 @@ export class AttachmentScanner {
           // 署名付きPUTで Content-Length を縛っているため、ここに来るのは異常である。
           // 再試行しても直らないので終端にする(配信しない)。
           await this.recordIntegrityFailure(
+            client,
             row,
             'アップロードされた実体と申告サイズが一致しません',
           );
@@ -242,12 +246,12 @@ export class AttachmentScanner {
               await this.storage.putObject(row.storage_key, content, row.content_type);
             } catch (error) {
               // 昇格できていないので clean にしない。検疫のまま再試行する。
-              await this.recordAttempt(row, `配信鍵へ昇格できません: ${describe(error)}`);
+              await this.recordAttempt(client, row, `配信鍵へ昇格できません: ${describe(error)}`);
               return 'deferred';
             }
           }
           // 旧行(検疫鍵が無い)は、実体が既に配信鍵にある。ハッシュだけ記録する。
-          if (!(await this.recordPromotion(row, checksum))) {
+          if (!(await this.recordPromotion(client, row, checksum))) {
             // **書いた実体を取り消す。** 更新できなかった=行が消えた/状態が変わった。
             // 実体だけ残すと、削除したはずの内容が配信鍵に居座る。
             if (row.quarantine_key) await this.removeDeliveryObject(row.storage_key);
@@ -261,7 +265,7 @@ export class AttachmentScanner {
         }
 
         if (verdict.status === 'infected') {
-          await this.recordResult(row, 'infected', verdict.signature);
+          await this.recordResult(client, row, 'infected', verdict.signature);
           // **検体名はログに出すが、ファイル名は出さない。**
           // ファイル名には業務情報が含まれる(「2026年度_人事評価.xlsx」等)。
           this.logger.error('infected attachment detected', undefined, {
@@ -271,7 +275,7 @@ export class AttachmentScanner {
         }
 
         // 判定できなかった。pending のまま残して再試行する。
-        await this.recordAttempt(row, verdict.reason);
+        await this.recordAttempt(client, row, verdict.reason);
         this.logger.warn('attachment scan deferred', { errorMessage: verdict.reason });
         return 'deferred';
       },
@@ -285,9 +289,13 @@ export class AttachmentScanner {
    * 0行なら誰かが行を消した/状態を変えたので、監査も書かずに `false` を返す
    * (消えた添付を「昇格した」と記録しない)。
    */
-  private async recordPromotion(row: PendingRow, checksum: string): Promise<boolean> {
-    return this.withOrg(row.organization_id, async (client) => {
-      const { rowCount } = await client.query(
+  private async recordPromotion(
+    client: pg.PoolClient,
+    row: PendingRow,
+    checksum: string,
+  ): Promise<boolean> {
+    return this.withOrg(client, row.organization_id, async (tx) => {
+      const { rowCount } = await tx.query(
         `UPDATE ticket_attachment
             SET scan_status = 'clean', scanned_at = $2, scan_signature = NULL,
                 checksum_sha256 = $3, promoted_at = $2,
@@ -296,7 +304,7 @@ export class AttachmentScanner {
         [row.id, this.now(), checksum],
       );
       if (rowCount !== 1) return false;
-      await this.recordAudit(client, row, 'attachment.promoted', 'success');
+      await this.recordAudit(tx, row, 'attachment.promoted', 'success');
       return true;
     });
   }
@@ -305,9 +313,9 @@ export class AttachmentScanner {
    * ロック取得後に、行がまだ `pending` で削除されていないことを確かめる。
    * 削除は同じ鍵のロックを取るため、この判定は処理のあいだ安定している。
    */
-  private async stillPending(row: PendingRow): Promise<boolean> {
-    return this.withOrg(row.organization_id, async (client) => {
-      const { rows } = await client.query<{ scan_status: string; deleted_at: Date | null }>(
+  private async stillPending(client: pg.PoolClient, row: PendingRow): Promise<boolean> {
+    return this.withOrg(client, row.organization_id, async (tx) => {
+      const { rows } = await tx.query<{ scan_status: string; deleted_at: Date | null }>(
         `SELECT scan_status, deleted_at FROM ticket_attachment WHERE id = $1`,
         [row.id],
       );
@@ -330,16 +338,20 @@ export class AttachmentScanner {
   }
 
   /** 完全性を満たせない添付を終端にする(配信しない)。 */
-  private async recordIntegrityFailure(row: PendingRow, reason: string): Promise<void> {
-    await this.withOrg(row.organization_id, async (client) => {
-      await client.query(
+  private async recordIntegrityFailure(
+    client: pg.PoolClient,
+    row: PendingRow,
+    reason: string,
+  ): Promise<void> {
+    await this.withOrg(client, row.organization_id, async (tx) => {
+      await tx.query(
         `UPDATE ticket_attachment
             SET scan_status = 'failed', scanned_at = $2, scan_attempts = COALESCE(scan_attempts, 0) + 1,
                 scan_last_error = $3
           WHERE id = $1 AND deleted_at IS NULL`,
         [row.id, this.now(), reason.slice(0, 1000)],
       );
-      await this.recordAudit(client, row, 'attachment.integrity_failed', 'failure');
+      await this.recordAudit(tx, row, 'attachment.integrity_failed', 'failure');
     });
     this.logger.error('attachment integrity check failed', undefined, { errorMessage: reason });
   }
@@ -380,12 +392,13 @@ export class AttachmentScanner {
   }
 
   private async recordResult(
+    client: pg.PoolClient,
     row: PendingRow,
     status: 'clean' | 'infected',
     signature: string | null,
   ): Promise<void> {
-    await this.withOrg(row.organization_id, async (client) => {
-      await client.query(
+    await this.withOrg(client, row.organization_id, async (tx) => {
+      await tx.query(
         `UPDATE ticket_attachment
             SET scan_status = $2, scanned_at = $3, scan_signature = $4,
                 scan_attempts = COALESCE(scan_attempts, 0) + 1, scan_last_error = NULL
@@ -396,9 +409,13 @@ export class AttachmentScanner {
   }
 
   /** 判定できなかった場合。`scan_status` は `pending` のまま動かさない。 */
-  private async recordAttempt(row: PendingRow, reason: string): Promise<void> {
-    await this.withOrg(row.organization_id, async (client) => {
-      await client.query(
+  private async recordAttempt(
+    client: pg.PoolClient,
+    row: PendingRow,
+    reason: string,
+  ): Promise<void> {
+    await this.withOrg(client, row.organization_id, async (tx) => {
+      await tx.query(
         `UPDATE ticket_attachment
             SET scan_attempts = COALESCE(scan_attempts, 0) + 1,
                 scan_last_error = $2
@@ -408,11 +425,17 @@ export class AttachmentScanner {
     });
   }
 
+  /**
+   * 対象組織のコンテキストで1トランザクション実行する。
+   *
+   * **接続は呼び出し側が持っているものを使う**(借り直さない)。
+   * ロックを掴んでいる接続と同じ接続で書くことが、直列化の前提である。
+   */
   private async withOrg<T>(
+    client: pg.PoolClient,
     organizationId: string,
-    fn: (client: pg.PoolClient) => Promise<T>,
+    fn: (tx: pg.PoolClient) => Promise<T>,
   ): Promise<T> {
-    const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
       await client.query('SELECT set_config($1, $2, true)', ['app.current_org', organizationId]);
@@ -422,8 +445,6 @@ export class AttachmentScanner {
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;
-    } finally {
-      client.release();
     }
   }
 }

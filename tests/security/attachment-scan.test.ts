@@ -386,6 +386,26 @@ describe('同じ添付を同時に処理しない (WP-P1-SEC-036)', () => {
     }
   });
 
+  it('**プールが1本でもスキャンが止まらない**(接続を借り直さない)', async () => {
+    // 周回は接続を1本だけ借り、ロックも書き込みもそこで行う。書き込みのために
+    // 2本目を借りると、同時に走った周回が互いの接続を待って永久に止まる
+    // (ワーカーは30秒ごとに周回を重ね、プール上限は5)。
+    const { id } = await putQuarantinedAttachment(Buffer.from('1本でも進む内容'), 'single.txt');
+    const tinyPool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL as string,
+      max: 1,
+    });
+
+    try {
+      const single = new AttachmentScanner(tinyPool, storage, clamScanner(), logger);
+      const summary = await runWithContext(newContext(), () => single.scanPending());
+      expect(summary.clean).toBe(1);
+      expect((await statusOf(id)).scan_status).toBe('clean');
+    } finally {
+      await tinyPool.end();
+    }
+  });
+
   it('**昇格の途中で削除されたら、clean にせず書いた実体も残さない**', async () => {
     // 実体を書く直前に削除が走る交差を作る。ロックが効いていれば
     // そもそも起きないが、起きたときに**消した内容を復活させない**ことが要件。
