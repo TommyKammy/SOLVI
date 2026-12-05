@@ -196,3 +196,7 @@ Statements 49.18% / Branches 51.85% / Functions 45.59% / Lines 49.57%。
 **2回目の指摘への対応**: 兼務があるためログインに `organizationId` を明示し、
 管理画面(`/ops/users`, `/ops/groups`)を本来の姿で検査するため、描画確認と axe を **org_admin** で実行する。
 実測: agent は org 未指定だと `organizationId` が null、org_admin なら両画面に中身が出る。
+
+**3回目の指摘への対応**: `/` は `roles.inbox` を持つ利用者を `/inbox` へ 307 で送るため、
+「Portalトップ」は**受信箱**を検査していた。検査対象を `/portal` に明示した(`tools/check_accessibility.mjs`)。
+実測: org_admin / requester とも `/` → 307 `/inbox`、`/portal` → 200。

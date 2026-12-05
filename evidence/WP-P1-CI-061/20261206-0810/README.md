@@ -160,3 +160,17 @@ agent@acme.example.test     → /ops/users 中身なし / /ops/groups 中身あ�
 org_admin@acme.example.test → /ops/users 中身あり / /ops/groups 中身あり
 npm run check:a11y(org_admin + 実チケット)→ 16 画面 / violation 0
 ```
+## 追記: Codex レビュー対応(3回目)
+
+### 指摘: `/` を検査するとポータルではなく受信箱を見てしまう
+
+`/` は `roles.inbox` を持つ利用者を `/inbox` へ 307 で送る。Playwright はリダイレクトを追うため、
+「Portalトップ」として**受信箱**を検査していた(ポータルは一度も検査されていない)。
+
+```text
+org_admin  /  → 307 /inbox      /portal → 200
+requester  /  → 307 /inbox      /portal → 200
+```
+
+対応: 検査対象を `/portal` に明示した(リダイレクトに依存せず、ポータルそのものを検査する)。
+`npm run check:a11y` → 16 画面 / violation 0。

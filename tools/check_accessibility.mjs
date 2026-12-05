@@ -85,7 +85,10 @@ async function main() {
     { name: 'ログイン(期限切れ)', path: '/login?expired=1', requiresAuth: false },
     { name: '接続できません', path: '/unavailable', requiresAuth: false },
     { name: '見つかりません', path: '/does-not-exist', requiresAuth: false },
-    { name: 'Portalトップ', path: '/', requiresAuth: true },
+    // `/` は roles.inbox を持つ利用者を `/inbox` へ 307 で送る(org_admin / requester とも)。
+    // Playwright はリダイレクトを追うため、`/` を指定すると**ポータルではなく受信箱**を検査してしまう。
+    // ポータルそのものを検査するため、パスを明示する(WP-P1-CI-061)。
+    { name: 'Portalトップ', path: '/portal', requiresAuth: true },
     { name: '起票フォーム(障害)', path: '/tickets/new?kind=incident', requiresAuth: true },
     { name: '起票フォーム(依頼)', path: '/tickets/new?kind=request', requiresAuth: true },
     { name: '対応待ちの一覧(担当者)', path: '/ops', requiresAuth: true },
