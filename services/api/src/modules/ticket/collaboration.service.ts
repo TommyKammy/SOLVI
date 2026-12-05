@@ -18,6 +18,7 @@ import {
   type ObjectStorage,
   type SignedUrl,
 } from '@solvi/shared';
+import { TICKET_READ_POLICY } from './ticket-visibility-policy.js';
 
 /**
  * コメント・内部メモ・添付(FR-TKT-004 / FR-TKT-005)。
@@ -77,11 +78,10 @@ const citationJoinSql = `LEFT JOIN ticket_article_citation cit ON cit.comment_id
   LEFT JOIN knowledge_version cv ON cv.article_id=cit.article_id AND cv.organization_id=cit.organization_id AND cv.number=cit.article_version
   LEFT JOIN knowledge_version pv ON pv.article_id=ka.id AND pv.organization_id=ka.organization_id AND pv.number=ka.published_version`;
 
-/** チケット本体を読めるかの判定に使う(ticket.service.ts と同じ規則) */
-const TICKET_READ_POLICY = {
-  organizationWide: ['agent', 'org_admin', 'auditor', 'platform_admin'] as RoleCode[],
-  allowOwner: true,
-};
+// チケット本体を読めるかの判定は `ticket-visibility-policy.ts` の共有定義を使う。
+// **ここに写しを置かない。** コメント・添付はチケット本体を読めることが前提であり、
+// 判定が詳細(`ticket.service.ts`)とずれると、詳細は 404 なのにコメントだけ読める
+// ような経路が生まれる。
 
 export interface AddCommentInput {
   ticketId: string;

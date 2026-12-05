@@ -25,13 +25,8 @@ const roles: RoleCode[] = [
   'platform_admin',
   'platform_auditor',
 ];
-const staffRoles = new Set<RoleCode>([
-  'agent',
-  'auditor',
-  'org_admin',
-  'platform_admin',
-  'platform_auditor',
-]);
+const staffRoles = new Set<RoleCode>(['agent', 'auditor', 'org_admin', 'platform_admin']);
+// platform_auditor は組織全体ではなく自分の分に絞られる(fail closed / WP-P1-SEC-028)。
 
 function context(role: RoleCode = 'agent'): AuthzContext {
   return {
@@ -89,6 +84,14 @@ describe('one authorized search population supplies exact total and page', () =>
       expect(selection).toContain('t.requester_id = $2');
       expect(built.countParams).toEqual([organizationId, actorId, '%問い合わせ%']);
     }
+  });
+
+  it('keeps platform_auditor on the authorized own population (fail closed / WP-P1-SEC-028)', () => {
+    // platform_auditor は組織内チケットの一覧可視を持たない(詳細側に合わせる)。
+    const built = buildListQuery(context('platform_auditor'), search);
+    const { selection } = materializedSelection(combined(built));
+    expect(selection).toContain('t.requester_id = $2');
+    expect(built.countParams).toEqual([organizationId, actorId, '%問い合わせ%']);
   });
 
   it.each(['expired', 'future', 'other-organization', 'deactivated', 'unbound'])(

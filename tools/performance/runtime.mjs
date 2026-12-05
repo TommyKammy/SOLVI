@@ -72,6 +72,22 @@ export const LEGACY_SEARCH_049_BASELINE = Object.freeze({
   sourceSha256: '8b638fc7194849ba8cbe682423f8c100f9b96ca28e64bc3472f6ef22cf4691f5',
   compiledPath: 'services/api/dist/modules/ticket/ticket-query.legacy-search-049-control-050.js',
 });
+
+/**
+ * WP053 の静的準備が「測ってよい」実装の基準。SEC-028 で実装が動いたため移した。
+ *
+ * 製品の実装が変わったとき、**この値を書き換えるだけでは足りない** —
+ * 承認入力と承認者の記録を取り直す(WP-P2-PERF-060)。
+ * `approved` が false のあいだ、静的準備は fail closed で停止する。
+ * `approvedSha256` は承認済みだった旧基準であり、差分を説明するために残す。
+ */
+export const SEARCH_STATIC_BASIS = Object.freeze({
+  workPackage: 'WP-P2-PERF-053',
+  sourcePath: 'services/api/src/modules/ticket/ticket-query.ts',
+  sourceSha256: 'c8493ea3dd3341b8721672d91920f5d172724936abe24f73f6b56b46a7cb7551',
+  approvedSha256: '8b638fc7194849ba8cbe682423f8c100f9b96ca28e64bc3472f6ef22cf4691f5',
+  approved: false,
+});
 export const DIRECTORY_SECURITY_FILES = Object.freeze([
   'tests/security/user-admin.test.ts',
   'tests/security/user-directory-consistency.test.ts',
@@ -131,6 +147,27 @@ export function assertSearch049ProductSource(source) {
   };
 }
 
+/**
+ * WP053 が測る実装が、記録した現物と一致するかを見る。
+ *
+ * 一致しなければ `SEARCH_STATIC_BASIS_MISMATCH`(製品が動いた → 基準を取り直す)。
+ * 一致しても承認が済んでいなければ `SEARCH_STATIC_BASIS_NOT_APPROVED` で止める。
+ * **一致しないまま走らせない** — 測った実装と承認した実装を食い違わせない。
+ */
+export function assertSearchStaticBasis(source) {
+  check(
+    (typeof source === 'string' || Buffer.isBuffer(source)) &&
+      digest(source) === SEARCH_STATIC_BASIS.sourceSha256,
+    'SEARCH_STATIC_BASIS_MISMATCH',
+  );
+  check(SEARCH_STATIC_BASIS.approved, 'SEARCH_STATIC_BASIS_NOT_APPROVED');
+  return {
+    sourcePath: SEARCH_STATIC_BASIS.sourcePath,
+    sha256: SEARCH_STATIC_BASIS.sourceSha256,
+    approved: true,
+  };
+}
+
 /** Re-read each time; a successful startup check cannot authorize later changed source. */
 export function createSearchProductSourceGuard(workPackage, readSource) {
   assertWorkPackage(workPackage);
@@ -144,7 +181,10 @@ export function createSearchProductSourceGuard(workPackage, readSource) {
     } catch {
       throw new Error('SEARCH_REPRO_PRODUCT_SOURCE_UNAVAILABLE');
     }
-    return assertSearch049ProductSource(source);
+    // 053 は「承認済みの現物」を測る。050/051 は履歴上の固定049制御を使う。
+    return workPackage === 'WP-P2-PERF-053'
+      ? assertSearchStaticBasis(source)
+      : assertSearch049ProductSource(source);
   };
 }
 
@@ -2266,10 +2306,9 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
     meta.sourceFiles = sourceManifest;
     meta.sourceManifestSha256 = digest(JSON.stringify(sourceManifest));
     if (productSource) {
+      // **測る実装の同一性はここで確かめる。** 053 は承認済みの現物(SEARCH_STATIC_BASIS)、
+      // 050/051 は履歴上の固定049制御。食い違えば fail closed で止まる。
       assertProductSource();
-      assertSearch049ProductSource(
-        readFileSync(join(directory, LEGACY_SEARCH_049_BASELINE.sourcePath)),
-      );
     }
     // Dependencies stay read-only in the original checkout. Local workspace packages resolve
     // to the copy, never through the original @solvi symlink back to src or dist.
@@ -2580,9 +2619,6 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
     }
     if (staticOnly) {
       assertProductSource();
-      assertSearch049ProductSource(
-        readFileSync(join(directory, LEGACY_SEARCH_049_BASELINE.sourcePath)),
-      );
       const { buildListQuery } = await import(
         pathToFileURL(join(directory, 'services/api/dist/modules/ticket/ticket-query.js')).href
       );
@@ -2797,9 +2833,6 @@ export async function createRuntime({ onProgress = () => {}, signal, workPackage
     });
     if (workPackage === 'WP-P2-PERF-051') {
       assertProductSource();
-      assertSearch049ProductSource(
-        readFileSync(join(directory, LEGACY_SEARCH_049_BASELINE.sourcePath)),
-      );
     }
     const { buildListQuery } = await import(
       pathToFileURL(join(directory, 'services/api/dist/modules/ticket/ticket-query.js')).href

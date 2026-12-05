@@ -40,22 +40,41 @@ const VALID = {
   urgency: 'high',
 };
 
-async function createUser(email: string, orgId: string, roleCode: string): Promise<string> {
+async function createUser(
+  email: string,
+  orgId: string,
+  roleCode: string,
+  ...additionalRoleCodes: string[]
+): Promise<string> {
   const userId = uuidv7();
   await admin.query(
     `INSERT INTO app_user (id, primary_email, display_name, status, created_via)
      VALUES ($1, $2, $3, 'active', 'admin')`,
     [userId, email, email],
   );
-  const { rows } = await admin.query('SELECT id, scope FROM role WHERE code = $1', [roleCode]);
-  await admin.query(
-    // valid_from を明示的に過去へ置く。既定の now() は **DBの時計** で入るため、
-    // ホストの時計が僅かに遅れていると「まだ有効になっていない束縛」と判定され、
-    // テストが時々落ちる。実運用では問題にならないが、テストは決定的にする。
-    `INSERT INTO role_binding (id, user_id, role_id, role_scope, organization_id, source, valid_from)
-     VALUES ($1, $2, $3, $4, $5, 'manual', $6)`,
-    [uuidv7(), userId, rows[0].id, rows[0].scope, orgId, new Date('2026-01-01T00:00:00Z')],
-  );
+  for (const code of [roleCode, ...additionalRoleCodes]) {
+    const { rows } = await admin.query('SELECT id, scope FROM role WHERE code = $1', [code]);
+    if (rows.length === 0) throw new Error(`ロールが見つかりません: ${code}`);
+    // platform スコープの束縛は組織に属さない(role_binding_scope_org_consistency)。
+    // platform_auditor を試すときは、所属とログインのため org スコープのロール
+    // (例: requester)も同時に付ける。
+    const bindingOrganizationId = rows[0].scope === 'platform' ? null : orgId;
+    await admin.query(
+      // valid_from を明示的に過去へ置く。既定の now() は **DBの時計** で入るため、
+      // ホストの時計が僅かに遅れていると「まだ有効になっていない束縛」と判定され、
+      // テストが時々落ちる。実運用では問題にならないが、テストは決定的にする。
+      `INSERT INTO role_binding (id, user_id, role_id, role_scope, organization_id, source, valid_from)
+       VALUES ($1, $2, $3, $4, $5, 'manual', $6)`,
+      [
+        uuidv7(),
+        userId,
+        rows[0].id,
+        rows[0].scope,
+        bindingOrganizationId,
+        new Date('2026-01-01T00:00:00Z'),
+      ],
+    );
+  }
   await admin.query(
     `INSERT INTO identity (id, user_id, idp_type, issuer, subject)
      VALUES ($1, $2, 'local', $3, $4)`,
@@ -271,6 +290,46 @@ describe('一覧の可視範囲', () => {
     expect(list.body.items.length).toBeGreaterThan(0);
   });
 
+  it('**platform_auditor の一覧は組織全件を返さない**(fail closed / WP-P1-SEC-028)', async () => {
+    await createUser('owner@example.com', ORG_A, 'requester');
+    await createUser('platform-auditor@example.com', ORG_A, 'requester', 'platform_auditor');
+
+    const owner = await loginAs('owner@example.com', ORG_A);
+    const platformAuditor = await loginAs('platform-auditor@example.com', ORG_A);
+
+    await runWithContext(newContext(), () =>
+      controller.create(owner, { ...VALID, subject: '他者のチケット' }),
+    );
+
+    const list = await runWithContext(newContext(), () =>
+      controller.list(platformAuditor, new URLSearchParams()),
+    );
+
+    // 組織横断の監査ロールであっても、組織内の一覧は自分の分だけである。
+    expect(list.body.scope).toBe('own');
+    expect(list.body.total).toBe(0);
+    expect(list.body.items).toHaveLength(0);
+    expect(list.body.items.map((t) => t.subject)).not.toContain('他者のチケット');
+  });
+
+  it('組織監査者(auditor)は従来どおり組織全体を見られる(可視範囲を変えない)', async () => {
+    await createUser('audited-requester@example.com', ORG_A, 'requester');
+    await createUser('org-auditor@example.com', ORG_A, 'auditor');
+
+    const requester = await loginAs('audited-requester@example.com', ORG_A);
+    const auditor = await loginAs('org-auditor@example.com', ORG_A);
+
+    await runWithContext(newContext(), () =>
+      controller.create(requester, { ...VALID, subject: '監査対象のチケット' }),
+    );
+
+    const list = await runWithContext(newContext(), () =>
+      controller.list(auditor, new URLSearchParams()),
+    );
+    expect(list.body.scope).toBe('organization');
+    expect(list.body.items.map((t) => t.subject)).toContain('監査対象のチケット');
+  });
+
   it('**他組織のチケットは一覧に現れない**', async () => {
     await createUser('a@example.com', ORG_A, 'agent');
     await createUser('b@example.com', ORG_B, 'agent');
@@ -314,6 +373,25 @@ describe('個別取得の存在秘匿 (NFR-SEC-006)', () => {
     // 403 を返すと「そのIDは存在する」ことを教えてしまう
     await expect(
       runWithContext(newContext(), () => controller.findById(me, created.body.id as string)),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('**platform_auditor は他者のチケット詳細で 404**(403ではない / WP-P1-SEC-028)', async () => {
+    await createUser('detail-owner@example.com', ORG_A, 'requester');
+    await createUser('detail-platform-auditor@example.com', ORG_A, 'requester', 'platform_auditor');
+
+    const owner = await loginAs('detail-owner@example.com', ORG_A);
+    const platformAuditor = await loginAs('detail-platform-auditor@example.com', ORG_A);
+
+    const created = await runWithContext(newContext(), () =>
+      controller.create(owner, { ...VALID, subject: '詳細は見えない' }),
+    );
+
+    // 403 にすると「そのIDは存在する」ことを教えてしまう。詳細側は従来どおり 404。
+    await expect(
+      runWithContext(newContext(), () =>
+        controller.findById(platformAuditor, created.body.id as string),
+      ),
     ).rejects.toMatchObject({ status: 404 });
   });
 
