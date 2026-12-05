@@ -116,8 +116,23 @@ npm run check:a11y → 16 画面 / violation 0(API_BASE_URL を設定した状�
 
 ### 指摘2: チケットが無いときに詳細画面を黙って省く
 
-実測では `npm run db:seed` が**チケットを作っている**(seed 直後の時点で 11 行、`created_at` は seed 実行時刻)。
-ただし検査側は `if [ -n "$TICKET_ID" ]` で**空なら黙って省く**書き方だったため、
-チケットが無い状態では詳細3画面(作業画面・問い合わせ詳細・統合確認)が検査対象から外れる。
+**指摘は正しかった。** `npm run db:seed` は組織・利用者・グループ・SLA を作るが**チケットは作らない**。
+CI の実測でも 0 行だった。
 
-対応: 空なら `::error::` を出して**ジョブを落とす**ように変更(黙って省かない)。
+```text
+$ psql "$DATABASE_ADMIN_URL" -Atc "SELECT id FROM ticket ORDER BY created_at LIMIT 1"
+(空)  → ::error::検査用のチケットが合成データに無い / exit 1
+```
+
+ローカルで 11 行見えていたのは、**先に実行した E2E フローが作ったチケット**だった
+(`通しテスト: ログインできない` 等)。seed の生成物と誤認していた。
+
+対応: 検査の前に **API で1件作る**(`POST /tickets`、requester でログイン)。
+作れなければジョブを落とす。作成した id を `$GITHUB_ENV` で次の手順へ渡す。
+
+実測:
+
+```text
+POST /tickets → 201 / id=01a24882-…
+npm run check:a11y(その id を A11Y_TICKET_ID に渡す)→ 16 画面 / violation 0
+```

@@ -262,8 +262,24 @@ jobs:
           curl -fsS http://127.0.0.1:3000/ops -H "cookie: $COOKIE" > /tmp/ops.html
           grep -q '対応待ち' /tmp/ops.html
 
+      - name: 検査用チケットの作成
+        # `db:seed` は組織・利用者・グループ・SLA を作るが**チケットは作らない**。
+        # 詳細画面(作業画面・問い合わせ詳細・統合確認)を検査するには実チケットが要るため、
+        # API 経由で1件作る。作れなければジョブを落とす(画面を黙って省かない)。
+        run: |
+          COOKIE=$(curl -fsS -D - -o /dev/null -X POST http://127.0.0.1:3001/auth/login \
+            -H 'content-type: application/json' \
+            -d '{"email":"requester@acme.example.test","password":"local-dev-password-1"}' \
+            | grep -i '^set-cookie:' | head -1 | sed 's/^[Ss]et-[Cc]ookie: //' | cut -d';' -f1)
+          test -n "$COOKIE"
+          TICKET_ID=$(curl -fsS -X POST http://127.0.0.1:3001/tickets -H "cookie: $COOKIE" \
+            -H 'content-type: application/json' \
+            -d '{"kind":"incident","subject":"アクセシビリティ検査用チケット","body":"自動検査のために作成した合成チケットです。","impact":"low","urgency":"low"}' \
+            | node -e "let s='';process.stdin.on('data',(d)=>s+=d).on('end',()=>{const j=JSON.parse(s);if(!j.id){process.exit(1)};console.log(j.id)})")
+          test -n "$TICKET_ID"
+          echo "TICKET_ID=$TICKET_ID" >> "$GITHUB_ENV"
+
       - name: axe による自動検査
-        # 依存する実チケットは合成データから引く。**無ければ落とす**(詳細画面を黙って省かない)。
         env:
           A11Y_WEB_BASE: http://127.0.0.1:3000
           A11Y_API_BASE: http://127.0.0.1:3001
@@ -271,11 +287,7 @@ jobs:
           A11Y_PASSWORD: local-dev-password-1
           A11Y_ORG: 00000000-0000-4000-9000-000000000001
         run: |
-          TICKET_ID=$(psql "$DATABASE_ADMIN_URL" -Atc "SELECT id FROM ticket ORDER BY created_at LIMIT 1")
-          if [ -z "$TICKET_ID" ]; then
-            echo "::error::検査用のチケットが合成データに無い(詳細画面を省かず失敗させる)"
-            exit 1
-          fi
+          test -n "$TICKET_ID"
           export A11Y_TICKET_ID="$TICKET_ID"
           npm run check:a11y
 
