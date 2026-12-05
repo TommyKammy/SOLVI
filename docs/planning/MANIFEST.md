@@ -37,11 +37,11 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 
 | 項目 | 値 |
 |---|---:|
-| 対象ファイル | 363 |
-| Markdown | 353 |
+| 対象ファイル | 362 |
+| Markdown | 352 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,580,393 bytes |
+| 合計サイズ | 8,549,080 bytes |
 
 ## ファイル一覧
 
@@ -92,7 +92,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `03_Requirements/03.15_Use_Case_Catalog.md` | 1827 | `f1f3713d6d7a5b70953c7f1a9ac690e525e6294842c452d9963b9891be26b201` |
 | `03_Requirements/03.16_Data_Retention_and_Privacy.md` | 4409 | `608f066ed1ad4510ca7952c84e13f93378bf994382a3a137d6d27668e317e8b7` |
 | `03_Requirements/03.17_Acceptance_Test_Strategy.md` | 1346 | `1c59e4736e0efe22888f0f530a0ec8fe08b319faba2a6a991dba92bc65f9247b` |
-| `03_Requirements/03.18_Requirements_Traceability_Matrix.md` | 25163 | `e194c451ce02ee6d986a767a1dc2cb8064585fee6e9e41ea1920e891380dbe38` |
+| `03_Requirements/03.18_Requirements_Traceability_Matrix.md` | 25096 | `746155a45e721543f1a6e2d3afcaf65bfd214cc0d6d1d41467f485195f15a285` |
 | `03_Requirements/03.19_Migration_and_Audit_Requirements.md` | 3255 | `9d2e51151c19cfd7ef13ce2bf241c53a36e8f2a5124bdbedd3a230b88c8c3606` |
 | `03_Requirements/03.2_Business_and_Stakeholder_Requirements.md` | 1756 | `05b10fcccb01750d9ee3457a532acd74a1534cc7b763e7ea8f042683da4f532e` |
 | `03_Requirements/03.3_Ticket_Requirements.md` | 4430 | `f4d995c9c2bbac6360527a6e24e505bc22b6005c6bbae66855c8c4e822f4d06c` |
@@ -143,7 +143,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `05_Modules/05.7_Workflow_Orchestration.md` | 1630 | `dda2b5c4c78f8ab737dfb97dcfa58962e3f20a15a86450a188586e275a431404` |
 | `05_Modules/05.8_SOLVI_Run_Executor.md` | 1588 | `c9579abc2e14d7b44f5ac662b23daf7bff65f72d39c6011225c1db36cbd88875` |
 | `05_Modules/05.9_Okta_Connector.md` | 1560 | `d679519010367687d12c7b0c74b77c938c0e717799c7202ff0e15e18ab3ad703` |
-| `06_WorkPackages/06.0_WorkPackage_Register.md` | 28476 | `2547238364d3a17e3755e2a2133f9cb7251bf72900d6aac0c0422e04fba0f258` |
+| `06_WorkPackages/06.0_WorkPackage_Register.md` | 28327 | `690c8b218843716c176537c17e39cf7d113d3c124daf46cb5f9c27ac034180e8` |
 | `06_WorkPackages/06.1_Dependency_Map.md` | 9498 | `95a8c043406d52fb53b92087680b3cac73cf331e8888083a7f7ff1afb072980d` |
 | `06_WorkPackages/06.2_Evidence_Index.md` | 951 | `920e59849445ba345355353d487e7cd1d9a2a64aa6b7cd5d65ca709fa9c55d48` |
 | `06_WorkPackages/06.3_GitHub_Issue_Conversion_Guide.md` | 3349 | `6e0beb26b78a2bdce269f8b57aa37afe4384e9ee56517ea6b991b3c25e3f0201` |
@@ -159,7 +159,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P1_Foundation/WP-P1-AUD-019.md` | 4639 | `ef96218472c161ef5a871c91b25015c94f69709bead41e6bc063ee69b8284b18` |
 | `06_WorkPackages/P1_Foundation/WP-P1-AUD-030.md` | 9541 | `fb06bf7a58b6356e17c81b49a84d70accbaabe93935a71d9775a52a3a24d1229` |
 | `06_WorkPackages/P1_Foundation/WP-P1-BCK-007.md` | 5578 | `1e191b7b466b790bf0d530a608cd76f36e784daf2c646cf388c22ca131200a70` |
-| `06_WorkPackages/P1_Foundation/WP-P1-CI-006.md` | 5997 | `33807f2709556905b1e9b411a3a894d0be0e727be8d222c6d728326602bee2c2` |
+| `06_WorkPackages/P1_Foundation/WP-P1-CI-006.md` | 6661 | `b2df1703976abd4e3f71800f3095f9350ac0f345ecf465fea95d700d38c7c6a3` |
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-027.md` | 12857 | `45a36cfd3ba9be526cdca5c2192046e4f4728326f4afb77358891715804f00b6` |
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-032.md` | 8493 | `189cde0f5fe71ff078fa1eeb747872277456317f66bf69ea691252106ecf3240` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DATA-002.md` | 6910 | `7844008954ea126c43c206e4100aed405390c16d1a96d23f5e983f503fe77b3a` |
@@ -251,8 +251,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNW-001.md` | 2741 | `f001d2c24099e5178b4220ccc516568ca35531cff896bf6094dbda64c2881942` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-059.md` | 9688 | `125c2f1c7d1b18f318ed6bbe2159807b08382ceaee5f75c52a967e133d57e238` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-060.md` | 8377 | `68bb6fcc1a02503d5bf5257c313058cf798c0b2adf8dcac4b6b79eb585cee477` |
-| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-061.md` | 31795 | `e76bf760b42c9dd584a66d929d4d182c9b8c12b28b6a585e511632c9f3f2c06f` |
-| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-062.md` | 7487 | `050a6aef326302978fefc5eff9fd6deb2de8d52a215e490c070e24ba784430be` |
+| `06_WorkPackages/P3_Knowledge/WP-P3-KNWUI-062.md` | 8279 | `6492a83e2976e8c512a348e020963277e1d75820fbce9259a163a59b18acb723` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-LINK-003.md` | 2680 | `698b45699928c6ecd0bbc51cc653d82aa09564026cad7c70afd05e2035ed9557` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-MIG-005.md` | 2735 | `82bac58cf9fec6cff161fddb40115ff3b48970598ba1880b3549742dd87af921` |
 | `06_WorkPackages/P3_Knowledge/WP-P3-SRCH-002.md` | 2711 | `a41a8720219a21b2c186a909828ced566eeff724216f32697d2c4009709b15ef` |
@@ -334,7 +333,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `07_ADR/ADR-0027_Browser_Security_Headers.md` | 13392 | `947f4403b740ffb1dba1a1f4b9f4d38724b9ead574ac72fff743edb8c6b8e245` |
 | `07_ADR/ADR-0028_Local_Object_Storage_Replacement.md` | 9826 | `6f0c03c9efbade5cdc666c0cb5000753452bdc54fbaa4561cb8d3d48f8873e45` |
 | `07_ADR/ADR-0029_CSP_Attachment_Upload_Origin.md` | 12589 | `ff4175bbf0f3f1e28269fbb143c9292a17c104c33a7f13718cf8e104ca30f063` |
-| `07_ADR/ADR-0030_Knowledge_Rich_Text_Editing.md` | 10784 | `6eb487269b4ed7ef21c9fe76880e4735d3536385dbdb7838a4a2c19bd9d0aba2` |
+| `07_ADR/ADR-0030_Knowledge_Rich_Text_Editing.md` | 10026 | `ebb6fa16483091ef0784230b6374d5aa35e2bb997dc27ac85852d7e646c4b38b` |
 | `07_ADR/ADR-0031_Attachment_Integrity_and_Quarantine.md` | 9801 | `f6f7fd6207a3599f39bccaa2d332d369a503a5cd95b301604f41dded4de28b3f` |
 | `08_Runbooks/08.1_Deployment_Runbook.md` | 12604 | `2b6ed3892431b6324291b243a04fd476dd452f0c65bc6dba238bab845c64b42c` |
 | `08_Runbooks/08.10_Audit_Export.md` | 1469 | `bb53a1a948cd80930b2c54fc35fa61cfde15402be7fe1343fe79b323fe93785a` |

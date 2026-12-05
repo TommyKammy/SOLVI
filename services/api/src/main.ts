@@ -7,7 +7,6 @@ import {
   stopTracing,
   runWithContext,
   newContext,
-  recordDenialAuditFailure,
   APPROVAL_NOTICE_SWEEP_INTERVAL_MS,
   type ApiEnv,
 } from '@solvi/shared';
@@ -135,16 +134,7 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  // 拒否監査の失敗を無音にしない(WP-P1-AUD-030 / OBS-02)。
-  // 拒否そのものは利用者へ返るので画面は正常に見える。**記録が欠けていることだけが
-  // どこにも現れない**ため、ログとメトリクスの両方へ残す。秘密・個人情報は載せない。
-  const denialRecorder = new PoolDenialRecorder(db.authPool(), (error, context) => {
-    recordDenialAuditFailure(context.stage);
-    logger.error('denial audit write failed', error, {
-      message: `拒否監査の記録に失敗した(stage=${context.stage})。拒否は返しているが記録が欠けている`,
-      stage: context.stage,
-    });
-  });
+  const denialRecorder = new PoolDenialRecorder(db.authPool());
   const tickets = new TicketController({ pool: db.authPool(), denialRecorder });
   const ticketOverview = new TicketOverviewController({ pool: db.authPool() });
   const notifications = new NotificationListController({ pool: db.authPool(), denialRecorder });
