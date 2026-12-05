@@ -51,7 +51,10 @@ describe('PoolDenialRecorder failure handling', () => {
   it('records successfully without reporting a failure', async () => {
     const client = fakeClient();
     const onError = vi.fn();
-    const recorder = new PoolDenialRecorder(fakePool(async () => client), onError);
+    const recorder = new PoolDenialRecorder(
+      fakePool(async () => client),
+      onError,
+    );
 
     await expect(recorder.record('org', deniedEvent())).resolves.toBeUndefined();
 
@@ -64,7 +67,10 @@ describe('PoolDenialRecorder failure handling', () => {
   it('rolls back, reports a write failure, and keeps the denial', async () => {
     const client = fakeClient({ failOnCall: 3 });
     const onError = vi.fn<DenialAuditFailureHandler>();
-    const recorder = new PoolDenialRecorder(fakePool(async () => client), onError);
+    const recorder = new PoolDenialRecorder(
+      fakePool(async () => client),
+      onError,
+    );
 
     await expect(recorder.record('org', deniedEvent())).resolves.toBeUndefined();
 
@@ -106,7 +112,10 @@ describe('PoolDenialRecorder failure handling', () => {
   it('reports a release failure and still keeps the denial', async () => {
     const client = fakeClient({ releaseThrows: true });
     const onError = vi.fn<DenialAuditFailureHandler>();
-    const recorder = new PoolDenialRecorder(fakePool(async () => client), onError);
+    const recorder = new PoolDenialRecorder(
+      fakePool(async () => client),
+      onError,
+    );
 
     await expect(recorder.record('org', deniedEvent())).resolves.toBeUndefined();
 

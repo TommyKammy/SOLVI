@@ -275,9 +275,7 @@ describe('添付の受け入れ検証 (FR-TKT-005 / NFR-SEC-005)', () => {
       MAX_SIGNED_PUT_TTL_SECONDS,
     );
     // Content-Type と Content-Length が署名対象に含まれる(申告したサイズ・種類でしか PUT できない)。
-    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe(
-      'content-length;content-type;host',
-    );
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;content-type;host');
   });
 });
 
@@ -290,8 +288,9 @@ describe('署名付きURL (02.18 §4 / 脅威 T-16)', () => {
   });
 
   it('オブジェクトキーが推測不能でファイル名を含まない', () => {
-    const ids = Array.from({ length: 100 }, (_, i) =>
-      `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`,
+    const ids = Array.from(
+      { length: 100 },
+      (_, i) => `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`,
     );
     const keys = ids.map((id) => generateQuarantineKey(id));
     expect(new Set(keys).size).toBe(100);
