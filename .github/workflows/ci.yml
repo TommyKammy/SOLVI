@@ -5,6 +5,8 @@ name: CI
 
 on:
   pull_request:
+    # ラベルの付与でも再実行する('integration' ラベルの有無を判定に使うため)。
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
 
