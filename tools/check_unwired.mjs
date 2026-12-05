@@ -511,9 +511,15 @@ process.stdout.write('\nF. 同じ手続きが二か所に書かれていない�
       allowed: 2,
     },
     {
+      // **書き手は2か所**(オンラインのスキャナと、既存行を直すオフラインの
+      // バックフィル)。プロセスも寿命も違うため1か所には寄せられないが、
+      // 書く列の集合は同じでなければならない — 片方だけ取り残されると、
+      // clean の条件(checksum/promoted_at)を満たせない行を片方が作る。
+      // ここでは**3か所以上に増えないこと**を見る。
       pattern: /UPDATE ticket_attachment[\s\S]{0,80}SET scan_status/,
       what: '添付のスキャン結果の書き込み',
       why: '列が増えたときに片方だけ取り残される。実際 scan_signature / scan_attempts / scan_last_error を知らない写しが残っていた',
+      allowed: 2,
     },
   ];
 

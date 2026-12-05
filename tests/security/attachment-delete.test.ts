@@ -114,7 +114,7 @@ async function attach(
   fileName: string,
   content: string,
   visibility: 'public' | 'internal' = 'public',
-): Promise<{ attachmentId: string; storageKey: string }> {
+): Promise<{ attachmentId: string; storageKey: string; quarantineKey: string }> {
   const requested = await run(() =>
     collab.requestUpload(auth, ticketId, {
       fileName,
@@ -132,10 +132,15 @@ async function attach(
   });
   if (!put.ok) throw new Error(`アップロードに失敗: ${put.status}`);
 
-  const { rows } = await admin.query('SELECT storage_key FROM ticket_attachment WHERE id = $1', [
+  const { rows } = await admin.query(
+    'SELECT storage_key, quarantine_key FROM ticket_attachment WHERE id = $1',
+    [attachmentId],
+  );
+  return {
     attachmentId,
-  ]);
-  return { attachmentId, storageKey: rows[0].storage_key as string };
+    storageKey: rows[0].storage_key as string,
+    quarantineKey: rows[0].quarantine_key as string,
+  };
 }
 
 /** 実体が存在するかを直接確かめる。 */
@@ -209,20 +214,23 @@ describe('実体を本当に消す', () => {
     await createUser('d1@example.com', 'requester');
     const user = await loginAs('d1@example.com');
     const ticketId = await newTicket(user);
-    const { attachmentId, storageKey } = await attach(
+    const { attachmentId, storageKey, quarantineKey } = await attach(
       user,
       ticketId,
       'mistake.txt',
       SECRET_CONTENT,
     );
 
-    expect(await objectExists(storageKey)).toBe(true);
+    // アップロード直後の実体は検疫鍵にある(配信鍵へは昇格後にだけ書かれる)。
+    expect(await objectExists(quarantineKey)).toBe(true);
 
     await run(() =>
       collab.deleteAttachment(user, attachmentId, { reason: '他の方の情報が写っていた' }),
     );
 
     // **ここが本題。** メタデータを隠すだけでは、署名を作れる者には依然として読める。
+    // 検疫鍵と配信鍵の両方が消えていること(昇格後は配信鍵に実体がある)。
+    expect(await objectExists(quarantineKey)).toBe(false);
     expect(await objectExists(storageKey)).toBe(false);
   });
 
@@ -400,6 +408,48 @@ describe('誰が消せるか', () => {
     await expect(
       run(() => collab.deleteAttachment(mine, attachmentId, { reason: 'x' })),
     ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('スキャナの昇格と直列化する (ADR-0031 / WP-P1-SEC-036)', () => {
+  it('**スキャナが同じ添付を昇格している間は削除しない**', async () => {
+    await createUser('d15@example.com', 'requester');
+    const user = await loginAs('d15@example.com');
+    const ticketId = await newTicket(user);
+    const { attachmentId } = await attach(user, ticketId, 'race.txt', '内容');
+
+    // スキャナと同じ鍵を別セッションで握る(昇格の最中を模す)。
+    // **式が実装とずれるとこの検査は通ってしまう**ので、実装側と同じ式を書く。
+    const holder = new pg.Client({ connectionString: process.env.DATABASE_ADMIN_URL as string });
+    await holder.connect();
+    await holder.query(
+      `SELECT pg_advisory_lock(hashtextextended('attachment:' || $1::uuid::text, 0))`,
+      [attachmentId],
+    );
+
+    const deletion = run(() => collab.deleteAttachment(user, attachmentId, { reason: '同時削除' }));
+    // 握られている間は完了しない。先に消して、あとから昇格で書き戻されるのを防ぐ。
+    const outcome = await Promise.race([
+      deletion.then(
+        () => 'done' as const,
+        () => 'failed' as const,
+      ),
+      new Promise<'blocked'>((resolve) => setTimeout(() => resolve('blocked'), 300)),
+    ]);
+    expect(outcome).toBe('blocked');
+
+    await holder.query(
+      `SELECT pg_advisory_unlock(hashtextextended('attachment:' || $1::uuid::text, 0))`,
+      [attachmentId],
+    );
+    await holder.end();
+
+    // 解放後は通る。ロックが解放されないとここで止まる。
+    await expect(deletion).resolves.toMatchObject({ status: 204 });
+    const { rows } = await admin.query('SELECT deleted_at FROM ticket_attachment WHERE id = $1', [
+      attachmentId,
+    ]);
+    expect(rows[0].deleted_at).not.toBeNull();
   });
 });
 

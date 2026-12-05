@@ -11,7 +11,7 @@ updated: "2026-12-05"
 owner: "SOLVI Product Team"
 tags: ["workpackage", "p1", "security", "attachment", "migration"]
 source_of_truth: true
-implementation_status: "not-started"
+implementation_status: "review"
 story_points: 8
 risk: "high"
 workstream: "SEC"
@@ -51,11 +51,14 @@ aliases: ["WP-P1-SEC-037"]
 
 - `services/api/src/modules/ticket/collaboration.service.ts`(配信条件)
 - `db/migrations/`(0045)
-- `tools/backfill_attachment_integrity.mjs`(新規)
+- `tools/backfill_attachment_integrity.ts`(新規。tsx で実行)
 - `tests/security/attachment-scan.test.ts`
 - `tests/security/attachment-delete.test.ts`
 - `tests/security/collaboration-routes.test.ts`
 - `docs/planning/08_Runbooks/`(バックフィル手順)
+- `tests/unit/attachment-backfill.test.ts`(§4 追記。順序・接続ロールの検査)
+- `docs/planning/02_Architecture/02.17_Audit_Event_Catalog.md`(§4 追記。`attachment.backfilled`)
+- `tools/check_unwired.mjs`(§4 追記。スキャン結果の書き手を2か所まで許容)
 - `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-SEC-037.md`
 - `evidence/WP-P1-SEC-037/`
 
@@ -72,7 +75,7 @@ aliases: ["WP-P1-SEC-037"]
   - `scan_status = 'clean'` **かつ** `promoted_at IS NOT NULL` **かつ** `checksum_sha256 IS NOT NULL` のときだけ署名付きGETを発行する。
   - 条件を満たさない既存添付は、**409 と「このファイルは安全性を確認できないため取得できません」**を返す(検査中・感染・失敗の既存メッセージと区別する)。
   - 拒否は既存の DenialRecorder 経路で記録する(rule: `attachment_integrity`)。
-- `tools/backfill_attachment_integrity.mjs`:
+- `tools/backfill_attachment_integrity.ts`:
   - `--dry-run`(既定)で対象件数と内訳を出す。`--apply` で実行する。
   - 各対象について配信鍵からオブジェクトを取得し、SHA-256 とサイズを計算する。サイズが `size_bytes` と一致し、取得できた場合だけ `checksum_sha256` と `promoted_at` を記録する。
   - 取得できない・サイズ不一致は `scan_status = 'failed'` にする。
@@ -92,7 +95,7 @@ aliases: ["WP-P1-SEC-037"]
 
 - [ ] 配信条件が clean + promoted_at + checksum の3条件になっており、テストで固定されている
 - [ ] 既存の clean/checksum NULL 行は 409 で配信されない(テストで固定)
-- [ ] `node tools/backfill_attachment_integrity.mjs --dry-run` が対象件数と内訳を出し、DBを変更しない
+- [ ] `node tools/backfill_attachment_integrity.ts --dry-run` が対象件数と内訳を出し、DBを変更しない
 - [ ] `--apply` 後、再計算できた行はダウンロードでき、できなかった行は `failed` になる
 - [ ] バックフィルは冪等(2回実行しても件数が増えない)
 - [ ] Migration 0045 の up/down が成功する
@@ -102,7 +105,7 @@ aliases: ["WP-P1-SEC-037"]
 
 ## 8. Verification and Evidence
 
-- 実行: `node tools/backfill_attachment_integrity.mjs --dry-run` / `--apply`、`npm run test:security -- tests/security/attachment-scan.test.ts tests/security/attachment-delete.test.ts tests/security/collaboration-routes.test.ts`、`npm run db:migrate` / `db:rollback`。
+- 実行: `node tools/backfill_attachment_integrity.ts --dry-run` / `--apply`、`npm run test:security -- tests/security/attachment-scan.test.ts tests/security/attachment-delete.test.ts tests/security/collaboration-routes.test.ts`、`npm run db:migrate` / `db:rollback`。
 - DB・Object Storage が必要。[[WP-P1-CI-032]] の手順で使い捨て環境を作り、**合成の既存添付(checksum NULL)を用意して**検証する。
 - Evidence: `evidence/WP-P1-SEC-037/<YYYYMMDD-HHMM>/README.md`(dry-run/apply の出力、配信停止件数、テスト結果)。
 
@@ -144,3 +147,53 @@ aliases: ["WP-P1-SEC-037"]
 | Date | Actor | Commit/PR | Result | Evidence | Notes |
 |---|---|---|---|---|---|
 | 2026-12-05 | lead (DeepSeek Harness) | (未コミット) | Ready | `evidence/WP-P1-SEC-037/` | バッチ5で起票。実装は別ブランチ |
+
+### 2026-12-05 実装(統合PR)
+
+- 配信条件に promoted_at と checksum_sha256 を追加(いずれか欠ける clean 行は 409)。
+- Migration 0045: clean の行だけ checksum/promoted_at を必須にする CHECK 制約。
+  ※ ADR の「checksum NOT NULL」は pending/failed 行にハッシュが無いため全体には掛けられない。clean に限定した制約にした。
+- tools/backfill_attachment_integrity.ts(dry-run 既定・--apply・冪等)。§4 の .mjs から .ts に変更(tsx で実行)。
+- Runbook: 08.14_Attachment_Integrity_Backfill。
+- 検証: 添付関連5ファイル・105テスト通過。バックフィルの dry-run は実DBで0件を確認(新規DBのため)。
+
+### 2026-12-05 Codex レビュー1回目への対応(WP-P1-SEC-037)
+
+- **バックフィルの原子性(AGENTS.md §1.7)。** 状態の更新と監査の記録を1つの
+  トランザクションにした。監査のINSERTが失敗すれば `failed` への遷移も戻る。
+  成功側も `attachment.backfilled` を同じトランザクションで記録する(§6 の未実装分)。
+  UPDATE は `scan_status = 'clean'` を条件にするため、再実行で監査を二重に書かない。
+- **接続の関門。** `DATABASE_ADMIN_URL` を必須にし(アプリロールへの暗黙のフォールバックを
+  廃止)、実行前に `pg_roles` で `rolsuper` / `rolbypassrls` を確かめる。
+  越えられないロールは**何も書かずに終了コード2**。越えられないまま実行すると
+  「対象0件」を成功として報告し、未処理の clean 行が残って 0045 が落ちる。
+- **削除と昇格の直列化。** `deleteAttachment` がスキャナと同じ助言ロック
+  (`hashtextextended('attachment:' || $1::uuid::text, 0)`)をトランザクション内で取る。
+  実体の削除から監査の記録までが1つの区間になり、走査中のスキャナは
+  `deleted_at` を見て昇格を取りやめる。
+- **監査カタログ。** `attachment.backfilled` を 02.17 に追記(§4 追記)。
+- **重複した書き手の整理。** `check:unwired` の「添付のスキャン結果の書き込み」を
+  2か所(オンラインのスキャナ/オフラインのバックフィル)まで許容するよう更新(§4 追記)。
+  3か所以上に増えれば落ちる。
+- 変更ファイル: `tools/backfill_attachment_integrity.ts` /
+  `services/api/src/modules/ticket/collaboration.service.ts` /
+  `tests/security/attachment-delete.test.ts` / `tests/unit/attachment-backfill.test.ts` /
+  `docs/planning/02_Architecture/02.17_Audit_Event_Catalog.md` / `tools/check_unwired.mjs`。
+- 検査:
+  ```bash
+  npx vitest run tests/unit/attachment-backfill.test.ts        # 11 passed
+  npx vitest run tests/security/attachment-scan.test.ts tests/security/attachment-delete.test.ts
+  ```
+- 実DBでの確認(使い捨て compose 相当の環境、Migration 0044 まで適用):
+  ```text
+  DRY-RUN 対象=3 検証OK=1 サイズ不一致=1 実体なし=1
+  APPLY   対象=3 検証OK=1 サイズ不一致=1 実体なし=1
+  → 検証OKの行: scan_status=clean / checksum 記録 / promoted_at 記録 / attachment.backfilled
+  → サイズ不一致・実体なし: scan_status=failed / attachment.integrity_failed
+  再実行: APPLY 対象=0(冪等)
+  0045 の制約を再適用: ALTER TABLE(成功)
+  DATABASE_ADMIN_URL=アプリロール: 終了コード2(RLS を越えられない)
+  ```
+- セキュリティ影響: 監査が書けない状態で添付を failed にしない(根拠の無い失敗を作らない)。
+  越境できない接続での「静かな0件」を排除。削除した添付の復活経路を塞いだ。
+- 未解決事項: なし。

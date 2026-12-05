@@ -25,7 +25,13 @@ export async function markScanned(
             scanned_at = now(),
             scan_signature = $3,
             scan_attempts = COALESCE(scan_attempts, 0) + 1,
-            scan_last_error = NULL
+            scan_last_error = NULL,
+            -- clean は「検査済みbytesを配信鍵へ昇格した」状態を表す(ADR-0031)。
+            -- 検査は前提を作るために、実体のハッシュではなく固定の形式正しい値を使う。
+            checksum_sha256 = CASE WHEN $2 = 'clean'
+              THEN COALESCE(checksum_sha256, repeat('a', 64)) ELSE checksum_sha256 END,
+            promoted_at = CASE WHEN $2 = 'clean'
+              THEN COALESCE(promoted_at, now()) ELSE promoted_at END
       WHERE id = $1`,
     // 検体名は infected のときだけ入る(DB制約 `ticket_attachment_signature_only_infected`)。
     [attachmentId, status, status === 'infected' ? (signature ?? 'Test.Signature') : null],

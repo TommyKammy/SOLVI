@@ -11,7 +11,7 @@ updated: "2026-12-05"
 owner: "SOLVI Product Team"
 tags: ["workpackage", "p1", "security", "attachment"]
 source_of_truth: true
-implementation_status: "not-started"
+implementation_status: "review"
 story_points: 8
 risk: "high"
 workstream: "SEC"
@@ -164,4 +164,14 @@ Codex レビュー P1「Deploy the scanner promotion path before switching uploa
 - アップロード先を検疫鍵に切り替えた時点で、既存のスキャナは `storage_key`(配信鍵)を読む。配信鍵は 036 の昇格まで作られないため、新規添付は**検査されず、配信もされない**。
 - したがって 035 は単独で出せない。**035 + 036 + 037 を1つの機能変更**として後続PRで出す。
 - 本PR(#33)からは、Migration 0044、`object-storage.ts` の鍵生成・署名変更、`collaboration.service.ts` のアップロード/削除変更、関連テスト、evidence を取り下げた。ADR-0031 と 036/037 の計画は残す。
-- `implementation_status` は `not-started` に戻した。
+- いったん not-started に戻し、同じ日の統合PRで 036/037 とともに再実装した(下記)。
+
+### 2026-12-05 再実装(検疫/配信分離。統合PR)
+
+PR #33 で単独出荷できないと判明したため、036/037 と同じPRで実装した。
+
+- Migration 0044: quarantine_key / promoted_at。
+- アップロードは検疫鍵へ。署名付きPUTは300秒以下・Content-Type/Length署名。
+- 配信鍵はサーバ側でだけ作る。応答に鍵を含めない。
+- 削除は検疫鍵と配信鍵の両方を消す。
+- 検証: 添付関連のセキュリティテスト5ファイル・105テストが通過(実DB + SeaweedFS + ClamAV)。
