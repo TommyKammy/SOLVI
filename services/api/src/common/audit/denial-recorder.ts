@@ -14,20 +14,40 @@ import { recordAuditEvent, type AuditEventInput } from './audit.js';
  *
  * 失敗した場合は例外を投げない。監査の書き込み失敗を理由に、
  * 既に確定している「拒否」という結果を覆さない(拒否は拒否のまま返す)。
- * ただしログには残し、監視で気付けるようにする。
+ * ただし握りつぶさない — 失敗は必ず `onError` へ渡し、呼出側がログとメトリクスに残す
+ * (WP-P1-AUD-030 / OBS-02)。
+ *
+ * 接続の取得に失敗する場合も同じである。以前は `pool.connect()` が try の外にあり、
+ * DB 不達時に拒否が 500 になっていた。
  */
 export interface DenialRecorder {
   record(organizationId: string, input: AuditEventInput): Promise<void>;
 }
 
+/** 拒否監査のどこで失敗したか。ログとメトリクスの切り分けに使う。 */
+export type DenialAuditFailureStage = 'connect' | 'write' | 'release';
+
+export type DenialAuditFailureHandler = (
+  error: unknown,
+  context: { readonly stage: DenialAuditFailureStage },
+) => void;
+
 export class PoolDenialRecorder implements DenialRecorder {
   constructor(
     private readonly pool: pg.Pool,
-    private readonly onError?: (error: unknown) => void,
+    private readonly onError?: DenialAuditFailureHandler,
   ) {}
 
   async record(organizationId: string, input: AuditEventInput): Promise<void> {
-    const client = await this.pool.connect();
+    let client: pg.PoolClient;
+    try {
+      client = await this.pool.connect();
+    } catch (error) {
+      // 接続できない。拒否の結果は返し、失敗は観測へ渡す。
+      this.report(error, 'connect');
+      return;
+    }
+
     try {
       await client.query('BEGIN');
       await client.query('SELECT set_config($1, $2, true)', ['app.current_org', organizationId]);
@@ -36,9 +56,24 @@ export class PoolDenialRecorder implements DenialRecorder {
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       // 監査書き込みの失敗で拒否処理を止めない。ただし黙って握りつぶさない。
-      this.onError?.(error);
+      this.report(error, 'write');
     } finally {
-      client.release();
+      try {
+        client.release();
+      } catch (error) {
+        // release の失敗で拒否を壊さない。接続が壊れている可能性は観測に残す。
+        this.report(error, 'release');
+      }
+    }
+  }
+
+  /** 通知自体が投げても、拒否の結果を壊さない。 */
+  private report(error: unknown, stage: DenialAuditFailureStage): void {
+    if (!this.onError) return;
+    try {
+      this.onError(error, { stage });
+    } catch {
+      // 観測の失敗は観測できない。ここで外へ投げると、失うものが大きい。
     }
   }
 }

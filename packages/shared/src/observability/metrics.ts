@@ -24,6 +24,7 @@ interface Instruments {
   authzDenials: Counter;
   attachmentScans: Counter;
   auditAnchors: Counter;
+  denialAuditFailures: Counter;
   poolAcquireDuration: Histogram;
 }
 
@@ -54,6 +55,10 @@ function getInstruments(): Instruments {
     }),
     auditAnchors: m.createCounter('solvi.audit.anchors', {
       description: '監査アンカーの照合結果。**増えないこと自体が異常**(バッチが動いていない)',
+    }),
+    denialAuditFailures: m.createCounter('solvi.audit.denial_write_failures', {
+      description:
+        '拒否監査の書き込み失敗数。**増えている間は拒否の記録が欠けている**(WP-P1-AUD-030)',
     }),
     poolAcquireDuration: m.createHistogram('solvi.db.pool.acquire.duration', {
       description: 'APIのDB接続取得時間。接続確立とプール待機を含む',
@@ -206,6 +211,17 @@ export function recordAttachmentScan(outcome: 'clean' | 'infected' | 'deferred')
  */
 export function recordAuditAnchor(outcome: 'match' | 'mismatch'): void {
   getInstruments().auditAnchors.add(1, { outcome });
+}
+
+/**
+ * 拒否監査の書き込み失敗 (WP-P1-AUD-030 / OBS-02)。
+ *
+ * 拒否そのものは利用者に返っているので、画面は正常に見える。
+ * **記録が欠けていることだけが、どこにも現れない。**
+ * stage は 'connect' | 'write' | 'release'(どこで落ちたか)。
+ */
+export function recordDenialAuditFailure(stage: 'connect' | 'write' | 'release'): void {
+  getInstruments().denialAuditFailures.add(1, { stage });
 }
 
 /**
