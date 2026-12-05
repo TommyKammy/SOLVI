@@ -4,8 +4,8 @@ doc_id: "ADR-0031_Attachment_Integrity_and_Quarantine"
 title: "添付は検疫したbytesだけを配信し、アップロードと配信を別の鍵に分ける"
 category: "07_ADR"
 type: "adr"
-status: "proposed"
-version: "0.1.0"
+status: "accepted"
+version: "0.2.0"
 created: "2026-12-05"
 updated: "2026-12-05"
 owner: "Product Owner + Security Reviewer"
@@ -18,10 +18,11 @@ implementation_status: "not-started"
 
 ## Status
 
-**PROPOSED**(2026-12-05 / Owner: Product Owner + Security Reviewer。未承認)
+**ACCEPTED**(2026-12-05 / Owner: Product Owner + Security Reviewer)
 
 - Supersedes: なし
 - Superseded by: なし
+- 承認記録(2026-12-05): Product Owner が本ADRを承認した。**既存添付は配信停止(fail closed)でよい**との判断も同時に得た(§Migration Impact の「再計算できない行は failed」をそのまま適用する)。
 - Related: [[ADR-0010_S3_Compatible_Attachments]] の決定(本体はObject Storage、署名付きURLで配信、スキャン完了まで配布しない)は変更しない。その決定を満たすための**実装方式**を追加する
 - Related: [[ADR-0009_Append_Only_Audit]]、[[ADR-0018_Deployment_Baseline]]
 

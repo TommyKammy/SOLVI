@@ -44,3 +44,9 @@ $ node tools/check_workpackages.mjs    → exit 0
 - ADR-0031 の承認(または却下)。
 - 承認後の実装WP起票(バッチ5): スキーマ/Migration、スキャナのハッシュと昇格、アップロードURL制約、ダウンロード条件、バックフィル、監査イベント。
 - 02.14 Threat Model と 02.17 Audit Event Catalog の更新は実装WPで行う。
+
+## 追記: 承認(2026-12-05)
+
+- Product Owner が ADR-0031 を承認した。ADR の status を accepted へ変更し、ADR Index の行を accepted / 2026-12-05 に更新した。
+- **既存添付は配信停止(fail closed)でよい**との判断を得た。ADR §Migration Impact の「再計算できない行は failed とし配信しない」をそのまま適用する。
+- 実装はバッチ5のWPで行う(ADR の Follow-up)。
