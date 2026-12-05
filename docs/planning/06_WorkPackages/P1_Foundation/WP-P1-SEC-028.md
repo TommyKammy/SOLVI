@@ -85,6 +85,25 @@ NFR-SEC-001(Organization境界の二層防御)と NFR-SEC-002(最小権限)に�
 
 `tests/unit/ticket-search-state-prefix.test.ts` と `tests/unit/ticket-search-workload.test.ts` は、**旧い不整合な可視前提**(= `platform_auditor` を組織全体の参照者として扱う)を固定していた。fail closed への変更に伴い、skip・削除ではなく新しい期待へ更新する必要がある。実装中に判明した必須の随伴変更であり、§4 に追記する。**POの承認を要する**(スコープの事後拡張であるため)。
 
+### §4 追記(2026-12-05、性能基準の移動に伴う必須の随伴変更)
+
+- `tools/performance/runtime.mjs`
+- `tests/unit/performance-runtime.test.ts`
+- `docs/planning/03_Requirements/03.18_Requirements_Traceability_Matrix.md`
+  (新しい検査ファイルが要求IDを名指しするため、Status の導出値を更新する)
+
+理由: 本WPは `ticket-query.ts` を必ず変更する。性能ハーネスは「WP053 が測る実装」を
+`LEGACY_SEARCH_049_BASELINE`(旧 `ticket-query.ts` のバイト列)に固定しており、
+変更すると `tests/unit/performance-runtime.test.ts` が落ちる(実測: 1 failed)。
+
+**承認のすり替えはしない。** 新しい現物を `SEARCH_STATIC_BASIS.sourceSha256` に記録するが
+`approved: false` とし、WP053 の静的準備は `SEARCH_STATIC_BASIS_NOT_APPROVED` で
+fail closed に停止する。承認入力の作り直しと承認者の記録は [[WP-P2-PERF-060]] で行う
+(DEC-009 の置き換え側)。本WPが変えるのは「測る実装の同一性チェックの対象」だけであり、
+性能目標値・閾値・計測結果は変えない。
+
+**POの承認を要する**(§4 の事後拡張であるため)。
+
 ## 5. Out of Scope
 
 - `platform_auditor` への可視範囲の**拡張**(一覧も詳細も見せる方向の変更)。製品判断であり、本WPでは行わない。必要なら後続WPを起票する。
@@ -180,3 +199,24 @@ NFR-SEC-001(Organization境界の二層防御)と NFR-SEC-002(最小権限)に�
 **DB依存テスト**: ~~未実行~~ → **2026-12-05 に実行済み**。[[WP-P1-CI-032]] が CI と同じ PostgreSQL(amd64 エミュレーション)を起動し、`tests/security/ticket-list.test.ts` と `tests/security/ticket-routes.test.ts` の **46 tests を全件 pass** した(証跡: `evidence/WP-P1-CI-032/20261205-1710/README.md`)。これにより Done を阻むものは性能再現ガードの1件だけになった。
 
 **セキュリティ影響**: 認可の変更。`platform_auditor` の組織内チケット一覧可視を外す(fail closed、DEC-010)。秘密の新規開示は生じない。人間のセキュリティレビュー必須(AGENTS.md §1.16)。
+
+### 2026-12-05 マージ可能化(性能基準の移動 / fail closed)
+
+- `main`(8493f99)へ rebase。実装の衝突は無し。
+- **性能ハーネスの基準移動**: `SEARCH_STATIC_BASIS` を追加し、新しい現物
+  (`ticket-query.ts` の sha256 `c8493ea3…`)を記録した。ただし `approved: false` とし、
+  WP053 の静的準備は `SEARCH_STATIC_BASIS_NOT_APPROVED` で停止する(fail closed)。
+  `LEGACY_SEARCH_049_BASELINE`(履歴上の固定049制御)は変更していない — 050/051 はそのまま。
+  測る実装が動いたことを検査が検知できるよう、`tests/unit/performance-runtime.test.ts` は
+  「現物の sha256 が `sourceSha256` と一致すること」と「承認までは走らないこと」を固定する。
+- 変更ファイル: `tools/performance/runtime.mjs` / `tests/unit/performance-runtime.test.ts`
+  (§4 追記。上記)。
+- 検証:
+  ```bash
+  npx vitest run tests/unit                                  # 128 files / 4995 passed / 26 skipped
+  npx vitest run tests/security/ticket-list.test.ts tests/security/ticket-routes.test.ts  # 46 passed
+  npm run typecheck / npm run lint / npm run check:all        # すべて成功
+  npm run test:security -- --exclude tests/security/user-directory-consistency.test.ts  # 44 files
+  ```
+- 未解決: WP053 の承認入力の作り直しと承認([[WP-P2-PERF-060]])。それまで WP053 の静的準備は
+  実行できない(fail closed)。性能目標値・閾値は変えていない。

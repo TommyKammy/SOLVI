@@ -28,6 +28,7 @@ const {
   LEGACY_SEARCH_PREFIX_BASELINE,
   LEGACY_SEARCH_048_BASELINE,
   LEGACY_SEARCH_049_BASELINE,
+  SEARCH_STATIC_BASIS,
   DIRECTORY_SECURITY_FILES,
   assertWorkPackage,
   assertOwnedContainer,
@@ -1759,7 +1760,7 @@ describe('WP053 fixed static preparation and reader', () => {
     return { data, client, createClient, ready, identity, access, state };
   };
 
-  it('permits only WP053 and binds its container/source guard to the fixed049 bytes', () => {
+  it('permits only WP053 and binds its container/source guard to the current basis', () => {
     expect(assertWorkPackage('WP-P2-PERF-053')).toBe('WP-P2-PERF-053');
     expect(() => assertWorkPackage('WP-P2-PERF-052')).toThrow('WORK_PACKAGE_NOT_ALLOWED');
     const expected = { ...expectedContainer(), workPackage: 'WP-P2-PERF-053' };
@@ -1769,12 +1770,19 @@ describe('WP053 fixed static preparation and reader', () => {
     expect(() =>
       assertOwnedContainer(value, { ...expected, workPackage: 'WP-P2-PERF-051' }),
     ).toThrow('CONTAINER_WP_MISMATCH');
-    const source = readFileSync(join(process.cwd(), LEGACY_SEARCH_049_BASELINE.sourcePath));
+    // **製品の実装が動いたらここで落ちる。** 基準を黙って書き換えず、承認入力を
+    // 取り直す(WP-P2-PERF-060)。SEC-028 で実装が動いたため、新しい現物を
+    // `sourceSha256` に記録し、承認が済むまでは静的準備を走らせない(fail closed)。
+    const source = readFileSync(join(process.cwd(), SEARCH_STATIC_BASIS.sourcePath));
+    expect(createHash('sha256').update(source).digest('hex')).toBe(
+      SEARCH_STATIC_BASIS.sourceSha256,
+    );
+    expect(SEARCH_STATIC_BASIS.approved).toBe(false);
     const readSource = vi.fn(() => source);
     const guard = createSearchProductSourceGuard('WP-P2-PERF-053', readSource);
-    expect(guard()).toMatchObject({ matchesFixed049: true });
+    expect(guard).toThrow('SEARCH_STATIC_BASIS_NOT_APPROVED');
     readSource.mockReturnValue(Buffer.from('different bytes'));
-    expect(guard).toThrow('SEARCH_REPRO_PRODUCT_SOURCE_MISMATCH');
+    expect(guard).toThrow('SEARCH_STATIC_BASIS_MISMATCH');
   });
 
   it('keeps the fixed 4096 recipe, organization split, own needle and native boundary fields', () => {
