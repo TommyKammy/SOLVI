@@ -83,7 +83,7 @@ NFR-SEC-001(Organization境界の二層防御)と NFR-SEC-002(最小権限)に�
 
 ### §4 追記(2026-12-05、実装中に判明)
 
-`tests/unit/ticket-search-state-prefix.test.ts` と `tests/unit/ticket-search-workload.test.ts` は、**旧い不整合な可視前提**(= `platform_auditor` を組織全体の参照者として扱う)を固定していた。fail closed への変更に伴い、skip・削除ではなく新しい期待へ更新する必要がある。実装中に判明した必須の随伴変更であり、§4 に追記する。**POの承認を要する**(スコープの事後拡張であるため)。
+`tests/unit/ticket-search-state-prefix.test.ts` と `tests/unit/ticket-search-workload.test.ts` は、**旧い不整合な可視前提**(= `platform_auditor` を組織全体の参照者として扱う)を固定していた。fail closed への変更に伴い、skip・削除ではなく新しい期待へ更新する必要がある。実装中に判明した必須の随伴変更であり、§4 に追記する。**POの承認を得た**(下記「§4 追記の承認記録」)。
 
 ### §4 追記(2026-12-05、性能基準の移動に伴う必須の随伴変更)
 
@@ -102,7 +102,21 @@ fail closed に停止する。承認入力の作り直しと承認者の記録�
 (DEC-009 の置き換え側)。本WPが変えるのは「測る実装の同一性チェックの対象」だけであり、
 性能目標値・閾値・計測結果は変えない。
 
-**POの承認を要する**(§4 の事後拡張であるため)。
+**POの承認を得た**(下記「§4 追記の承認記録」)。
+
+### §4 追記の承認記録
+
+**2026-12-05、Product Owner が上記の §4 追記3件を承認した**(PR #35 のレビュー)。
+
+1. `tests/unit/ticket-search-state-prefix.test.ts` / `tests/unit/ticket-search-workload.test.ts`
+   — 旧い不整合な可視前提を固定していた検査の更新
+2. `tools/performance/runtime.mjs` / `tests/unit/performance-runtime.test.ts`
+   — WP053 が測る実装の基準移動と fail closed
+3. `docs/planning/03_Requirements/03.18_Requirements_Traceability_Matrix.md`
+   — 新しい検査ファイルによる Status 導出値の更新
+
+承認の範囲は「`ticket-query.ts` の可視修正に伴う随伴変更」に限る。WP053 の承認入力の
+再作成と再承認は含まない([[WP-P2-PERF-060]])。
 
 ## 5. Out of Scope
 
@@ -220,3 +234,4 @@ fail closed に停止する。承認入力の作り直しと承認者の記録�
   ```
 - 未解決: WP053 の承認入力の作り直しと承認([[WP-P2-PERF-060]])。それまで WP053 の静的準備は
   実行できない(fail closed)。性能目標値・閾値は変えていない。
+- **§4 追記の承認**: 2026-12-05、Product Owner が3件の §4 追記を承認した(上記「§4 追記の承認記録」)。
