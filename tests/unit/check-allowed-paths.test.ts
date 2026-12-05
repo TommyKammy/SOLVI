@@ -374,24 +374,31 @@ describe('レビュー指摘 (PR #33)', () => {
     expect(matchesAllowedPath(declared, declared)).toBe(false);
   });
 
-  it('リネームは移動元と移動先の両方を返す', () => {
+  it('リネームは移動元と移動先の両方を返し、引用符付きの名前もそのまま扱う', () => {
+    // git の既定出力は日本語やタブを含む名前を引用するため -z(NUL区切り)を使う。
     const output = [
-      'R100\tsecret/outside.ts\tdocs/planning/06_WorkPackages/x.md',
-      'M\tkeep.txt',
-      'A\tnew.md',
-      'D\tgone.md',
-    ].join('\n');
+      'R100',
+      'secret/outside.ts',
+      'docs/planning/06_WorkPackages/x.md',
+      'M',
+      'tools/日本語 ファイル.md',
+      'A',
+      'new.md',
+      'D',
+      'gone.md',
+      '',
+    ].join('\0');
     expect(parseNameStatus(output)).toEqual([
       'secret/outside.ts',
       'docs/planning/06_WorkPackages/x.md',
-      'keep.txt',
+      'tools/日本語 ファイル.md',
       'new.md',
       'gone.md',
     ]);
   });
 
   it('移動元が範囲外なら失敗する(移動先だけでは通さない)', () => {
-    const files = parseNameStatus('R100\tsecret/outside.ts\tdocs/planning/06_WorkPackages/x.md');
+    const files = parseNameStatus('R100\0secret/outside.ts\0docs/planning/06_WorkPackages/x.md\0');
     const result = checkChangedFiles({
       wpId: 'WP-P1-CI-027',
       allowedPaths: ['docs/planning/06_WorkPackages/'],

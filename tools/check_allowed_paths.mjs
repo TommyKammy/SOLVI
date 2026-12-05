@@ -410,22 +410,30 @@ export function resolveBase({ repoRoot, base = null }) {
 
 /** git diff --name-only <base>...HEAD の結果(リポジトリ相対)。 */
 /**
- * `git diff --name-status -M` の出力を、検査対象のパス一覧にする。
+ * `git diff --name-status -z -M` の出力(NUL区切り)を、検査対象のパス一覧にする。
  *
  * **リネーム/コピーは移動元と移動先の両方**を返す。片方だけ見ると、
  * 範囲外のファイルを許可ディレクトリへ「移動」する変更が通ってしまう。
  */
 export function parseNameStatus(output) {
+  const tokens = output.split('\0');
   const files = [];
-  for (const line of output.split('\n')) {
-    const trimmed = line.trim();
-    if (trimmed === '') continue;
-    const parts = trimmed.split('\t');
-    const status = parts[0] ?? '';
+  for (let i = 0; i < tokens.length; ) {
+    const status = tokens[i] ?? '';
+    if (status === '') {
+      i += 1;
+      continue;
+    }
     if (status.startsWith('R') || status.startsWith('C')) {
-      for (const p of parts.slice(1)) if (p) files.push(p);
-    } else if (parts[1]) {
-      files.push(parts[1]);
+      const from = tokens[i + 1];
+      const to = tokens[i + 2];
+      if (from) files.push(from);
+      if (to) files.push(to);
+      i += 3;
+    } else {
+      const path = tokens[i + 1];
+      if (path) files.push(path);
+      i += 2;
     }
   }
   return files;
@@ -434,9 +442,11 @@ export function parseNameStatus(output) {
 export function listChangedFiles({ repoRoot, base }) {
   let output;
   try {
-    output = runGit(['diff', '--name-status', '-M', base + '...HEAD'], repoRoot);
+    // **-z は必須。** 既定の出力はタブや日本語を含む名前を引用符付きで返すため、
+    // パスの一致判定が崩れる(CI では範囲内の変更が範囲外と判定される)。
+    output = runGit(['diff', '--name-status', '-z', '-M', base + '...HEAD'], repoRoot);
   } catch (error) {
-    throw new Error('git diff --name-status -M ' + base + '...HEAD が失敗: ' + stderrOf(error));
+    throw new Error('git diff --name-status -z -M ' + base + '...HEAD が失敗: ' + stderrOf(error));
   }
   return parseNameStatus(output);
 }
