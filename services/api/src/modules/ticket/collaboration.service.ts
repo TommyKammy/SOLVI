@@ -565,6 +565,10 @@ export class CollaborationService {
     //
     // `storageKey` は表示用の型に含めていない(実体の場所を外へ出さないため)。
     // ここでは行から直接読む。
+    // **検疫鍵と配信鍵の両方を消す。** アップロード直後の実体は検疫鍵にあり、
+    // 昇格後は配信鍵にある。片方だけ消すと、もう片方が孤児として残る(ADR-0031)。
+    const quarantineKey = rows[0]!.quarantine_key as string | null;
+    if (quarantineKey) await this.storage.deleteObject(quarantineKey);
     await this.storage.deleteObject(rows[0]!.storage_key as string);
 
     await this.client.query(

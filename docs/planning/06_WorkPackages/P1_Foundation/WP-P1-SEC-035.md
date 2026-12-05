@@ -56,6 +56,7 @@ aliases: ["WP-P1-SEC-035"]
 - `services/api/src/modules/ticket/collaboration.routes.ts`(応答の形が変わる場合のみ)
 - `packages/shared/src/storage/object-storage.ts`(署名の制約)
 - `tests/security/attachment-scan.test.ts`
+- `tests/security/attachment-delete.test.ts`(§4 追記。削除が検疫鍵も消すことの確認)
 - `tests/security/collaboration-routes.test.ts`
 - `tests/security/collaboration.test.ts`(§4 追記。鍵と署名の表明を含むため)
 - `tests/security/object-storage.test.ts`(§4 追記。presignPut の引数変更に伴う)
@@ -169,3 +170,13 @@ aliases: ["WP-P1-SEC-035"]
 **セキュリティ影響**: クライアントが書き込める鍵を検疫領域だけに限定。署名対象に Content-Type / Content-Length を含め、実地で 403 を確認。
 
 **未解決事項**: 036/037 未着手(037 まで既存の clean 行は従来どおり配信)。ブラウザ実挙動の E2E 未実施。人間のセキュリティレビュー。
+
+### 2026-12-05 統合検証で見つけた欠陥の修正
+
+統合ブランチで `tests/security/attachment-delete.test.ts` が失敗した。原因は**削除が検疫鍵の実体を消していなかった**こと。アップロード先が検疫鍵に変わったのに、削除は `storage_key`(配信鍵)だけを消していたため、検疫オブジェクトが孤児として残っていた。
+
+- `deleteAttachment` は検疫鍵と配信鍵の**両方**を消すようにした(片方だけでは孤児が残る)。
+- テストは、アップロード直後の実体が検疫鍵にあること、削除後に両方が消えることを確かめる形に更新した。
+- このファイルは §4 に追記した(アップロード経路の変更に追随する必須の随伴変更)。
+
+再実行: `attachment-delete` / `attachment-scan` / `collaboration` / `object-storage` / `collaboration-routes` の 5ファイル・102テストが通過。
