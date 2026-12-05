@@ -160,7 +160,29 @@ pin するのは fixture のバイト列である。
 **検証**: `npx vitest run tests/unit` → 128 files / **5013 passed / 8 skipped**(26→8)。
 `npm run typecheck` / `npm run lint` / `npm run format:check` / `npm run check:all` → 成功。
 
-**残り(第2段)**: `performance-search-static-cli` の skip 8件。WP053 の承認入力
-(`evidence/WP-P2-PERF-053/20261006-approval/`)が失われており、現行コミット基準で
-作り直して人間の承認を受ける必要がある。あわせて `SEARCH_STATIC_BASIS.approved` を true にする。
+### 2026-12-06 実装(第2段: WP053 CLI の skip 8件の復帰)
+
+**完了**:
+
+- `run-search-static.mjs` の承認検証を `assertStaticInputs({ rootDir, approval })` として
+  パラメータ化した(既定は `STATIC_APPROVAL` = 失われた旧承認)。承認の内容に依存せず
+  **検証ロジックそのもの**を検査できるようにするため。
+- `executeSearchStatic` は `dependencies.assertInputs` と `dependencies.corpusSha256` を
+  受け取れるようにした(既定は production の承認と固定 corpus)。
+- `tests/unit/performance-search-static-cli.test.ts` の **skip 8件を解除**した。
+  - 8件: 承認を合成データへ差し替え、corpus 不一致・cleanup・definition 束縛・
+    API start 禁止・エラー秘匿・SIGTERM・route ハッシュを固定する。
+  - 失われた承認に依存していた `vi.mock('node:fs')` を削除し、**承認検証そのものの検査**
+    (7件: 承認どおり通る / 入力・rules・source・evidence の改変を拒否 / 除外ディレクトリ /
+    source 12件)へ置き換えた。
+- `check:skips` → **skip 0件**(DEC-009 の26件すべて解消)。
+
+**検証**: `npx vitest run tests/unit` → 128 files / **5025 passed / 0 skipped**。
+`npm run typecheck` / `npm run lint` / `npm run format:check` / `npm run check:all` → 成功。
+
+**残り(第3段)**: WP053 の**production 承認入力**の再作成。失われた承認のパスとハッシュ
+(`STATIC_APPROVAL`)は据え置いており、実物のファイルは存在しないままである。
+現行コミット基準で corpus(32 documents / 32 keywords / 10 pairs)・12 sources・evidence 在庫を作り、
+実際に静的実行を1回通して検証したうえで PO の承認を得る必要がある。
+それまでは `SEARCH_STATIC_BASIS.approved` を true にしない(測定の前提が承認されていない)。
 

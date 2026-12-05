@@ -41,3 +41,32 @@ npm run check:all                                      → 成功(paths / archit
 
 - `performance-search-static-cli` の skip 8件(WP053 の承認入力が失われている)。
 - `SEARCH_STATIC_BASIS.approved` は false のまま(WP-P1-SEC-028 の fail closed を維持)。
+## 第2段: WP053 CLI の skip 8件の復帰 (2026-12-06)
+
+### 方針
+
+失われた承認入力(`evidence/WP-P2-PERF-053/20261006-approval/`)は復元できなかった
+(backup ref・origin/main・object DB の全 blob を走査済み)。そこで、
+
+1. 承認検証を `assertStaticInputs({ rootDir, approval })` としてパラメータ化し、
+   **検証ロジックそのもの**を検査できるようにした(既定は production の旧承認)。
+2. `executeSearchStatic` に `dependencies.assertInputs` / `dependencies.corpusSha256` を追加し、
+   CLI のロジックを承認の内容から切り離して検査できるようにした。
+3. 8件は合成の承認で解除し、失われた承認に依存していた `vi.mock('node:fs')` は
+   承認検証の実検査7件へ置き換えた。
+
+### 検証
+
+```text
+npx vitest run tests/unit/performance-search-static-cli.test.ts → 16 passed
+npx vitest run tests/unit                                       → 128 files / 5025 passed / 0 skipped
+npm run check:skips                                             → skip 0件(DEC-009 の26件すべて解消)
+npm run typecheck / npm run lint / npm run format:check          → 成功
+npm run check:all                                               → 成功
+```
+
+### 残り
+
+- WP053 の **production 承認入力**の再作成(現行コミット基準の corpus・12 sources・evidence 在庫)。
+- 新しい承認での静的実行1回(実測)と PO 承認。
+- 完了後に `SEARCH_STATIC_BASIS.approved` を true にする。
