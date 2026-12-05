@@ -90,3 +90,34 @@ static,unit,database,a11y,supply-chain,architecture
 - `docs/planning/06_WorkPackages/06.0_WorkPackage_Register.md`
 - `docs/planning/MANIFEST.md`
 - `evidence/WP-P1-CI-061/20261206-0810/README.md`
+## 追記: Codex レビュー対応(偽の緑を除去 / 2026-12-06)
+
+### 指摘1: Web に `API_BASE_URL` が無く、エラー画面を検査していた
+
+`apps/web/src/lib/api.ts` は `API_BASE_URL ?? "http://api:3001"`(compose のホスト名)を見る。
+ホスト上で動く a11y ジョブではこの名前は解決できず、**画面はエラー表示になる**。
+axe はそのエラー画面も「違反0」と判定するため、**偽の緑**になっていた。
+
+対応:
+
+- ジョブ env に `API_BASE_URL: http://127.0.0.1:3001` を追加。
+- **描画できていること自体**を検査する手順を追加: ログイン Cookie で `/ops` を取得し、
+  見出し(`対応待ち`)が本文に含まれることを要求する。
+
+実測(API_BASE_URL あり):
+
+```text
+POST /auth/login → 200(cookie 取得)
+GET /ops   → 200 / 43,920 bytes / 対応待ち を含む
+GET /ops/groups → 200 / 46,643 bytes / 見出しあり
+GET /ops/users  → 200 / 46,635 bytes / 見出しあり
+npm run check:a11y → 16 画面 / violation 0(API_BASE_URL を設定した状態で再実行)
+```
+
+### 指摘2: チケットが無いときに詳細画面を黙って省く
+
+実測では `npm run db:seed` が**チケットを作っている**(seed 直後の時点で 11 行、`created_at` は seed 実行時刻)。
+ただし検査側は `if [ -n "$TICKET_ID" ]` で**空なら黙って省く**書き方だったため、
+チケットが無い状態では詳細3画面(作業画面・問い合わせ詳細・統合確認)が検査対象から外れる。
+
+対応: 空なら `::error::` を出して**ジョブを落とす**ように変更(黙って省かない)。

@@ -179,6 +179,15 @@ Evidence: `evidence/WP-P1-CI-061/<YYYYMMDD-HHMM>/`
 compose の web は `next dev` のため本番ビルドは誰も通しておらず、これも「未配線」の一種である。
 a11y ジョブは development 構成で動かし、本番ビルドの検証は別WPとする。
 
+**Codex レビュー対応(2026-12-06)**:
+
+- **偽の緑の除去**: Web は `API_BASE_URL` 未設定だと compose の `api:3001` を見に行き、画面がエラー表示になる。
+  axe はその画面も「違反0」と判定するため、`API_BASE_URL` を設定したうえで、
+  **`/ops` が見出しを含んで描画されること自体**を検査する手順を追加した。
+- **黙って省かない**: 検査用チケットが無い場合はジョブを落とす(`if [ -n ... ]` の省略を廃止)。
+  seed がチケットを作ることは実測で確認済み(seed 直後 11 行)。
+
 **検証**: `npm run test:unit -- --coverage` → 128 files / 5025 passed、
 Statements 49.18% / Branches 51.85% / Functions 45.59% / Lines 49.57%。
-`npm run check:a11y` → 16 画面 / violation 0。
+`npm run check:a11y` → 16 画面 / violation 0(`API_BASE_URL` を設定して再実行)。
+`/ops` → 200 / 43,920 bytes / 見出しを含む。

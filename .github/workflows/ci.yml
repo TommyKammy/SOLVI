@@ -200,6 +200,9 @@ jobs:
       AUTH_LOCAL_ENABLED: 'true'
       SESSION_COOKIE_SECURE: 'false'
       NODE_ENV: development
+      # Web はサーバ側で API を読む。未設定だと compose の `api:3001` を見に行き、
+      # 画面がエラー表示になる(axe はその画面も「違反0」と判定するため偽の緑になる)。
+      API_BASE_URL: http://127.0.0.1:3001
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -247,8 +250,20 @@ jobs:
           curl -fsS http://127.0.0.1:3001/healthz >/dev/null
           curl -fsS http://127.0.0.1:3000/login >/dev/null
 
+      - name: Web が API 経由で描画できている
+        # API_BASE_URL が無いと画面はエラー表示になる。axe はその画面も違反0と判定するため、
+        # **描画できていること自体**を先に確かめる(偽の緑を防ぐ)。
+        run: |
+          COOKIE=$(curl -fsS -D - -o /dev/null -X POST http://127.0.0.1:3001/auth/login \
+            -H 'content-type: application/json' \
+            -d '{"email":"agent@acme.example.test","password":"local-dev-password-1"}' \
+            | grep -i '^set-cookie:' | head -1 | sed 's/^[Ss]et-[Cc]ookie: //' | cut -d';' -f1)
+          test -n "$COOKIE"
+          curl -fsS http://127.0.0.1:3000/ops -H "cookie: $COOKIE" > /tmp/ops.html
+          grep -q '対応待ち' /tmp/ops.html
+
       - name: axe による自動検査
-        # 依存する実チケットは合成データから引く(無ければ検査はスキップされる)。
+        # 依存する実チケットは合成データから引く。**無ければ落とす**(詳細画面を黙って省かない)。
         env:
           A11Y_WEB_BASE: http://127.0.0.1:3000
           A11Y_API_BASE: http://127.0.0.1:3001
@@ -257,7 +272,11 @@ jobs:
           A11Y_ORG: 00000000-0000-4000-9000-000000000001
         run: |
           TICKET_ID=$(psql "$DATABASE_ADMIN_URL" -Atc "SELECT id FROM ticket ORDER BY created_at LIMIT 1")
-          if [ -n "$TICKET_ID" ]; then export A11Y_TICKET_ID="$TICKET_ID"; fi
+          if [ -z "$TICKET_ID" ]; then
+            echo "::error::検査用のチケットが合成データに無い(詳細画面を省かず失敗させる)"
+            exit 1
+          fi
+          export A11Y_TICKET_ID="$TICKET_ID"
           npm run check:a11y
 
       - name: ログ(失敗時)
