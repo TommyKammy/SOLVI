@@ -27,6 +27,12 @@ export function collectPublishedPorts(document) {
 
   const ports = [];
   for (const [service, config] of Object.entries(services)) {
+    if (config && typeof config === 'object' && config.extends !== undefined) {
+      // 別ファイルの service を継承すると、その ports はこのファイルからは読めない。
+      // 黙って「無い」ことにすると検査の穴になるため失敗させる。
+      ports.push({ service, unparsed: 'extends(外部ファイルの継承は検査できません)' });
+      continue;
+    }
     const declared = config && typeof config === 'object' ? config.ports : undefined;
     if (declared === undefined) continue;
     if (!Array.isArray(declared)) {

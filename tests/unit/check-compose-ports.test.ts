@@ -100,6 +100,19 @@ describe('対象外・解釈できないもの', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('別ファイルの service を継承(extends)していれば通さない', () => {
+    const result = resultOf([
+      'services:',
+      '  postgres:',
+      '    extends: { file: db.yml, service: postgres }',
+      '  api:',
+      '    ports:',
+      '      - "127.0.0.1:3001:3001"',
+    ]);
+    expect(result.ok).toBe(false);
+    expect(result.violations[0]).toMatchObject({ service: 'postgres' });
+  });
+
   it('YAML として壊れていれば通さない', () => {
     const result = checkComposeText('services: [unclosed');
     expect(result.ok).toBe(false);
