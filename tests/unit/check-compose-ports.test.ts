@@ -76,6 +76,30 @@ describe('対象外・解釈できないもの', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('マージキー(<<)で継承した ports も検査する', () => {
+    const result = resultOf([
+      'x-pg: &pg',
+      '  ports: ["5433:5432"]',
+      'services:',
+      '  postgres:',
+      '    <<: *pg',
+    ]);
+    expect(result.ok).toBe(false);
+    expect(result.violations).toHaveLength(1);
+    expect(result.violations[0].service).toBe('postgres');
+  });
+
+  it('マージキーで継承してもループバックなら通す', () => {
+    const result = resultOf([
+      'x-pg: &pg',
+      '  ports: ["127.0.0.1:5433:5432"]',
+      'services:',
+      '  postgres:',
+      '    <<: *pg',
+    ]);
+    expect(result.ok).toBe(true);
+  });
+
   it('YAML として壊れていれば通さない', () => {
     const result = checkComposeText('services: [unclosed');
     expect(result.ok).toBe(false);

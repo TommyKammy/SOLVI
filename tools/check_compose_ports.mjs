@@ -89,7 +89,9 @@ export function evaluatePorts(ports) {
 export function checkComposeText(text) {
   let document;
   try {
-    document = parse(text);
+    // Compose は YAML のマージキー(`<<: *anchor`)を解決する。既定の YAML 1.2 では
+    // merge は無効のため、有効にしないと**マージで継承した ports を読み落とす**。
+    document = parse(text, { merge: true });
   } catch (error) {
     const message = error && error.message ? error.message : String(error);
     return { ok: false, total: 0, violations: [], parseError: message };

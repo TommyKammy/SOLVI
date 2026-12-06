@@ -110,3 +110,18 @@ OK: 公開ポートはすべて 127.0.0.1 に束縛されています(13 件)
 $ npx vitest run tests/unit/check-compose-ports.test.ts
 Tests  22 passed (22)   # 7つの書き方 × (違反/適合) + 対象外・壊れた YAML
 ```
+### 追加: マージキー(`<<: *anchor`)
+
+Compose は YAML のマージキーを解決するが、`yaml` の既定(YAML 1.2)では merge は無効である。
+解決しないまま検査すると、**継承した ports を読み落として通してしまう**ため、`parse(text, { merge: true })` にした。
+
+```text
+x-pg: &pg
+  ports: ["5433:5432"]
+services:
+  postgres:
+    <<: *pg
+→ 違反として検出(テストで固定)
+```
+
+単体テストは **24**。
