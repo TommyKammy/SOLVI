@@ -66,6 +66,31 @@ jobs:
         # 意図的なskipは理由と再有効化期限をコード内に書き、この検査を更新すること。
         run: node tools/check_no_skipped_tests.mjs
 
+  # 本番ビルドの検証(WP-P1-DEV-061)。
+  # compose の web は `next dev` のため、`next build` は CI でもローカルでも通っていなかった。
+  build:
+    name: 本番ビルド
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: 本番ビルド
+        # **`next build` は NODE_ENV=development では失敗する**(実測:
+        # `<Html> should not be imported outside of pages/_document` で /404・/500 の prerender が落ちる)。
+        # development を引き継いだままビルドして「壊れている」と誤認しないよう、明示的に拒否する。
+        run: |
+          if [ "${NODE_ENV:-}" = "development" ]; then
+            echo "::error::NODE_ENV=development では本番ビルドを実行しない(既定の NODE_ENV で実行すること) / WP-P1-DEV-061"
+            exit 1
+          fi
+          npm run build
+      - name: ビルド出力の確認
+        # 成功した「つもり」を防ぐ。Next は BUILD_ID を書く。
+        run: test -f apps/web/.next/BUILD_ID
   database:
     name: DB・認可・監査
     runs-on: ubuntu-latest
