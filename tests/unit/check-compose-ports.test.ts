@@ -60,6 +60,31 @@ describe('collectPublishedPorts', () => {
     expect(ports.map((p) => p.entry)).toEqual(['127.0.0.1:5433:5432', '127.0.0.1:5434:5434']);
   });
 
+  it('サービス見出しに末尾コメントが付いていても読む', () => {
+    const yaml = fixture([
+      'services:',
+      '  postgres: # PostgreSQL',
+      '    ports:',
+      "      - '127.0.0.1:5433:5432'",
+    ]);
+    const ports = collectPublishedPorts(yaml);
+    expect(ports).toHaveLength(1);
+    expect(ports[0].service).toBe('postgres');
+    expect(ports[0].entry).toBe('127.0.0.1:5433:5432');
+  });
+
+  it('解釈できないサービス見出しは unparsed として残す(黙って落とさない)', () => {
+    const yaml = fixture([
+      'services:',
+      '  "q-svc":',
+      '    ports:',
+      '      - "127.0.0.1:5433:5432"',
+    ]);
+    const result = evaluatePorts(collectPublishedPorts(yaml));
+    expect(result.ok).toBe(false);
+    expect(result.violations[0]).toMatchObject({ service: '(unknown)', line: 2 });
+  });
+
   it('インデントなしの並び(ports: と同じ深さ)も読む', () => {
     const yaml = fixture(['services:', '  pg:', '    ports:', '    - "5433:5432"']);
     const ports = collectPublishedPorts(yaml);

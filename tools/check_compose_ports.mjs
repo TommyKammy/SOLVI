@@ -58,17 +58,27 @@ export function collectPublishedPorts(yaml) {
     const indent = indentOf(line);
 
     if (indent === 0) {
-      inServices = trimmed === 'services:';
+      inServices = /^services:(\s*#.*)?$/.test(trimmed);
       service = null;
       inPorts = false;
       continue;
     }
     if (!inServices) continue;
 
-    if (indent === 2 && trimmed.endsWith(':')) {
-      service = trimmed.slice(0, -1);
-      inPorts = false;
-      continue;
+    if (indent === 2) {
+      const header = trimmed.match(/^([A-Za-z0-9_.-]+):(\s*#.*)?$/);
+      if (header) {
+        service = header[1];
+        inPorts = false;
+        continue;
+      }
+      if (/^[^\s].*:(\s*#.*)?$/.test(trimmed)) {
+        // サービス名として解釈できない見出し。所属不明の公開ポートを黙って落とさない。
+        service = null;
+        inPorts = false;
+        ports.push({ service: '(unknown)', line: i + 1, unparsed: trimmed });
+        continue;
+      }
     }
     if (!service) continue;
 
