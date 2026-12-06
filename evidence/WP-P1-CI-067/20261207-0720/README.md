@@ -64,3 +64,18 @@ NG   pg:4 target: 5432 は形式を解釈できないため検査できません
 $ npx vitest run tests/unit/check-compose-ports.test.ts
 Tests  14 passed (14)
 ```
+### 追加: インデントなしの並び
+
+YAML は `ports:` と同じ深さに `- ...` を置ける(インデントなしの並び)。
+これを取りこぼすと「無い」ことにして通してしまうため、先頭要素の深さを覚えて読むようにした。
+
+```text
+$ printf 'services:\n  pg:\n    ports:\n    - "5433:5432"\n' > /tmp/ports-test/indentless.yml
+$ node tools/check_compose_ports.mjs /tmp/ports-test/indentless.yml
+NG   pg:4 5433:5432 はループバックに束縛されていません(束縛: 未指定 = 0.0.0.0)  → exit 1
+
+$ (ループバック版)
+OK: 公開ポートはすべて 127.0.0.1 に束縛されています(1 件)
+```
+
+単体テストは **16** に増やした。

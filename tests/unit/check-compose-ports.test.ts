@@ -60,6 +60,20 @@ describe('collectPublishedPorts', () => {
     expect(ports.map((p) => p.entry)).toEqual(['127.0.0.1:5433:5432', '127.0.0.1:5434:5434']);
   });
 
+  it('インデントなしの並び(ports: と同じ深さ)も読む', () => {
+    const yaml = fixture(['services:', '  pg:', '    ports:', '    - "5433:5432"']);
+    const ports = collectPublishedPorts(yaml);
+    expect(ports).toHaveLength(1);
+    expect(ports[0].entry).toBe('5433:5432');
+  });
+
+  it('インデントなしの並びでもループバックは通る', () => {
+    const yaml = fixture(['services:', '  pg:', '    ports:', '    - "127.0.0.1:5433:5432"']);
+    const result = evaluatePorts(collectPublishedPorts(yaml));
+    expect(result.ok).toBe(true);
+    expect(result.total).toBe(1);
+  });
+
   it('解釈できない宣言は unparsed として残す(黙って無視しない)', () => {
     const yaml = fixture(['services:', '  pg:', '    ports: 5433:5432']);
     const ports = collectPublishedPorts(yaml);

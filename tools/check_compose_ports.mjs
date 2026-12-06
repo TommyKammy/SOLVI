@@ -38,6 +38,18 @@ export function collectPublishedPorts(yaml) {
   let inServices = false;
   let service = null;
   let inPorts = false;
+  let portsIndent = 0;
+  let itemIndent = null;
+
+  function pushItem(serviceName, lineNumber, line) {
+    const entry = entryValue(line);
+    // ロング形式(- target: 80 など)は束縛を読めないため通さない
+    if (/^[A-Za-z_]+:/.test(entry)) {
+      ports.push({ service: serviceName, line: lineNumber, unparsed: entry });
+    } else {
+      ports.push({ service: serviceName, line: lineNumber, entry });
+    }
+  }
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -60,8 +72,10 @@ export function collectPublishedPorts(yaml) {
     }
     if (!service) continue;
 
-    if (indent === 4 && trimmed.startsWith('ports:')) {
+    if (!inPorts && indent === 4 && trimmed.startsWith('ports:')) {
       const rest = trimmed.slice('ports:'.length).trim();
+      portsIndent = indent;
+      itemIndent = null;
       if (rest === '' || rest.startsWith('#')) {
         inPorts = true;
         continue;
@@ -79,18 +93,26 @@ export function collectPublishedPorts(yaml) {
       ports.push({ service, line: i + 1, unparsed: rest });
       continue;
     }
+
     if (inPorts) {
-      if (indent === 6 && trimmed.startsWith('- ')) {
-        const entry = entryValue(line);
-        // ロング形式(- target: 80 など)は束縛を読めないため通さない
-        if (/^[A-Za-z_]+:/.test(entry)) {
-          ports.push({ service, line: i + 1, unparsed: entry });
-        } else {
-          ports.push({ service, line: i + 1, entry });
+      if (trimmed.startsWith('- ')) {
+        // YAML の「インデントなしの並び」は ports: と同じ深さに来る。
+        // 先頭要素の深さを覚えて、同じ深さの要素だけを読む。
+        if (itemIndent === null) itemIndent = indent;
+        if (indent === itemIndent) {
+          pushItem(service, i + 1, line);
+          continue;
         }
+        // 覚えた深さと違う並びは解釈しない(通さない)
+        ports.push({ service, line: i + 1, unparsed: trimmed });
         continue;
       }
-      inPorts = false;
+      if (indent <= portsIndent) {
+        inPorts = false; // ブロックの終わり(この行は通常のキー)
+      } else {
+        // 要素の継続行(ロング形式のフィールド等)。要素側で処理済み。
+        continue;
+      }
     }
   }
   return ports;
