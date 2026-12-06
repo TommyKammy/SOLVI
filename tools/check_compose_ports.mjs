@@ -60,13 +60,34 @@ export function collectPublishedPorts(yaml) {
     }
     if (!service) continue;
 
-    if (indent === 4 && trimmed === 'ports:') {
-      inPorts = true;
+    if (indent === 4 && trimmed.startsWith('ports:')) {
+      const rest = trimmed.slice('ports:'.length).trim();
+      if (rest === '' || rest.startsWith('#')) {
+        inPorts = true;
+        continue;
+      }
+      if (rest.startsWith('[') && rest.endsWith(']')) {
+        // フロー形式: ports: [ "127.0.0.1:5433:5432", ... ]
+        for (const item of rest.slice(1, -1).split(',')) {
+          const value = item.trim();
+          if (value === '') continue;
+          ports.push({ service, line: i + 1, entry: entryValue(value) });
+        }
+        continue;
+      }
+      // 解釈できない宣言は**通さない**(黙って無視すると検査の穴になる)
+      ports.push({ service, line: i + 1, unparsed: rest });
       continue;
     }
     if (inPorts) {
       if (indent === 6 && trimmed.startsWith('- ')) {
-        ports.push({ service, line: i + 1, entry: entryValue(line) });
+        const entry = entryValue(line);
+        // ロング形式(- target: 80 など)は束縛を読めないため通さない
+        if (/^[A-Za-z_]+:/.test(entry)) {
+          ports.push({ service, line: i + 1, unparsed: entry });
+        } else {
+          ports.push({ service, line: i + 1, entry });
+        }
         continue;
       }
       inPorts = false;
@@ -90,6 +111,10 @@ export function hostBinding(entry) {
 export function evaluatePorts(ports) {
   const violations = [];
   for (const port of ports) {
+    if (port.unparsed !== undefined) {
+      violations.push({ ...port, binding: null });
+      continue;
+    }
     const binding = hostBinding(port.entry);
     if (binding !== LOOPBACK) {
       violations.push({ ...port, binding });
@@ -112,18 +137,12 @@ function main() {
     return;
   }
   for (const v of result.violations) {
-    console.error(
-      'NG   ' +
-        v.service +
-        ':' +
-        v.line +
-        ' ' +
-        v.entry +
-        ' はループバックに束縛されていません' +
-        '(束縛: ' +
-        (v.binding ?? '未指定 = 0.0.0.0') +
-        ')',
-    );
+    const shown = v.unparsed !== undefined ? v.unparsed : v.entry;
+    const reason =
+      v.unparsed !== undefined
+        ? 'は形式を解釈できないため検査できません'
+        : 'はループバックに束縛されていません(束縛: ' + (v.binding ?? '未指定 = 0.0.0.0') + ')';
+    console.error('NG   ' + v.service + ':' + v.line + ' ' + shown + ' ' + reason);
   }
   console.error(
     String.fromCharCode(10) +

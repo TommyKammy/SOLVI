@@ -38,6 +38,42 @@ describe('collectPublishedPorts', () => {
     ]);
   });
 
+  it('キーに末尾コメントが付いていてもブロック形式を読む', () => {
+    const yaml = fixture([
+      'services:',
+      '  pg:',
+      '    ports: # PostgreSQL',
+      "      - '127.0.0.1:5433:5432'",
+    ]);
+    const ports = collectPublishedPorts(yaml);
+    expect(ports).toHaveLength(1);
+    expect(ports[0].entry).toBe('127.0.0.1:5433:5432');
+  });
+
+  it('フロー形式([...])の宣言も読む', () => {
+    const yaml = fixture([
+      'services:',
+      '  pg:',
+      '    ports: ["127.0.0.1:5433:5432", "127.0.0.1:5434:5434"]',
+    ]);
+    const ports = collectPublishedPorts(yaml);
+    expect(ports.map((p) => p.entry)).toEqual(['127.0.0.1:5433:5432', '127.0.0.1:5434:5434']);
+  });
+
+  it('解釈できない宣言は unparsed として残す(黙って無視しない)', () => {
+    const yaml = fixture(['services:', '  pg:', '    ports: 5433:5432']);
+    const ports = collectPublishedPorts(yaml);
+    expect(ports).toHaveLength(1);
+    expect(ports[0].unparsed).toBe('5433:5432');
+  });
+
+  it('ロング形式(- target: ...)は unparsed として残す', () => {
+    const yaml = fixture(['services:', '  pg:', '    ports:', '      - target: 5432']);
+    const ports = collectPublishedPorts(yaml);
+    expect(ports).toHaveLength(1);
+    expect(ports[0].unparsed).toBe('target: 5432');
+  });
+
   it('ports ブロックの外の値を拾わない', () => {
     const yaml = fixture([
       'services:',
@@ -78,6 +114,12 @@ describe('evaluatePorts', () => {
     const result = evaluatePorts([{ service: 'api', line: 1, entry: '127.0.0.1:3001:3001' }]);
     expect(result.ok).toBe(true);
     expect(result.total).toBe(1);
+  });
+
+  it('解釈できない宣言は違反として返す(検査できないものを通さない)', () => {
+    const result = evaluatePorts([{ service: 'pg', line: 3, unparsed: '5433:5432' }]);
+    expect(result.ok).toBe(false);
+    expect(result.violations[0]).toMatchObject({ service: 'pg', line: 3, binding: null });
   });
 
   it('束縛が無い/別アドレスなら違反として返す', () => {

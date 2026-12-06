@@ -48,3 +48,19 @@ $ npm run check:all
 ## セキュリティ影響
 
 検査の追加のみ。公開範囲・認可・RLS・監査・Secret は変更していない。
+## レビュー対応(宣言形式の取りこぼし)
+
+`ports:` の書き方で検査をすり抜けられるため、次のように直した。
+
+- `ports: # コメント` をブロック形式として読む
+- フロー形式 `ports: ["..."]` を読む
+- 解釈できない宣言(裸の `ports: 5433:5432`、ロング形式 `- target: ...`)は**違反として失敗**させる
+
+```text
+$ node tools/check_compose_ports.mjs /tmp/ports-test/flow.yml      # ["5433:5432"]
+NG   pg:3 5433:5432 はループバックに束縛されていません(束縛: 未指定 = 0.0.0.0)  → exit 1
+$ node tools/check_compose_ports.mjs /tmp/ports-test/long.yml      # - target: 5432
+NG   pg:4 target: 5432 は形式を解釈できないため検査できません  → exit 1
+$ npx vitest run tests/unit/check-compose-ports.test.ts
+Tests  14 passed (14)
+```
