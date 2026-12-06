@@ -37,11 +37,11 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 
 | 項目 | 値 |
 |---|---:|
-| 対象ファイル | 371 |
-| Markdown | 361 |
+| 対象ファイル | 372 |
+| Markdown | 362 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,629,888 bytes |
+| 合計サイズ | 8,636,380 bytes |
 
 ## ファイル一覧
 
@@ -91,7 +91,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `03_Requirements/03.15_Use_Case_Catalog.md` | 1827 | `f1f3713d6d7a5b70953c7f1a9ac690e525e6294842c452d9963b9891be26b201` |
 | `03_Requirements/03.16_Data_Retention_and_Privacy.md` | 4409 | `608f066ed1ad4510ca7952c84e13f93378bf994382a3a137d6d27668e317e8b7` |
 | `03_Requirements/03.17_Acceptance_Test_Strategy.md` | 1346 | `1c59e4736e0efe22888f0f530a0ec8fe08b319faba2a6a991dba92bc65f9247b` |
-| `03_Requirements/03.18_Requirements_Traceability_Matrix.md` | 25242 | `c1b2ec8e5c4a415398157fd9f038ccb1e850558c63c62268bd82f1c09e2afe59` |
+| `03_Requirements/03.18_Requirements_Traceability_Matrix.md` | 25260 | `083fb89d3ed18793d1c4f43cc53709266f622c2393024a368e7a48b71cc669d9` |
 | `03_Requirements/03.19_Migration_and_Audit_Requirements.md` | 3255 | `9d2e51151c19cfd7ef13ce2bf241c53a36e8f2a5124bdbedd3a230b88c8c3606` |
 | `03_Requirements/03.1_Requirements_Baseline.md` | 11757 | `54fc51a5b6aae1ec09672cbfbae5cc4eef13d0fd50d796930feab86ea9ca4c3d` |
 | `03_Requirements/03.2_Business_and_Stakeholder_Requirements.md` | 1756 | `05b10fcccb01750d9ee3457a532acd74a1534cc7b763e7ea8f042683da4f532e` |
@@ -143,7 +143,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `05_Modules/05.7_Workflow_Orchestration.md` | 1630 | `dda2b5c4c78f8ab737dfb97dcfa58962e3f20a15a86450a188586e275a431404` |
 | `05_Modules/05.8_SOLVI_Run_Executor.md` | 1588 | `c9579abc2e14d7b44f5ac662b23daf7bff65f72d39c6011225c1db36cbd88875` |
 | `05_Modules/05.9_Okta_Connector.md` | 1560 | `d679519010367687d12c7b0c74b77c938c0e717799c7202ff0e15e18ab3ad703` |
-| `06_WorkPackages/06.0_WorkPackage_Register.md` | 29430 | `01d6a33c93a7fae7d604a7a3157eec7be61ecdfac231966f6e59913daec07f96` |
+| `06_WorkPackages/06.0_WorkPackage_Register.md` | 29612 | `e2c11c62a221acac0136bf8cbecd0868d5e85c6298fad252086e765bb15c8dc0` |
 | `06_WorkPackages/06.1_Dependency_Map.md` | 9498 | `95a8c043406d52fb53b92087680b3cac73cf331e8888083a7f7ff1afb072980d` |
 | `06_WorkPackages/06.2_Evidence_Index.md` | 951 | `920e59849445ba345355353d487e7cd1d9a2a64aa6b7cd5d65ca709fa9c55d48` |
 | `06_WorkPackages/06.3_GitHub_Issue_Conversion_Guide.md` | 3349 | `6e0beb26b78a2bdce269f8b57aa37afe4384e9ee56517ea6b991b3c25e3f0201` |
@@ -166,7 +166,8 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-062.md` | 5604 | `505e218fbdf03e54897b22ead85ff63b7f097723c0ae53a8315179b2317b3b70` |
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-063.md` | 7396 | `f99b39d41d719906156b7752f0377aa7a8d4647fecb44c7e75e70e0b3e625c78` |
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-064.md` | 5553 | `335cd7a083ca0a28ec9162d1c55abc67945257e55fe88267cb26439cabe5be05` |
-| `06_WorkPackages/P1_Foundation/WP-P1-CI-065.md` | 7000 | `c4341d1d56caaf2f07341731e9e9f16203fd63aec35ad82ee435b87743f10f8b` |
+| `06_WorkPackages/P1_Foundation/WP-P1-CI-065.md` | 7424 | `c8806ab5787791ae56d83ad943b715032233564ffe439c2f7e5d295ed064c7b9` |
+| `06_WorkPackages/P1_Foundation/WP-P1-CI-067.md` | 5868 | `c2c4c250374f8c50d72ac93eaf3b662ff2b7c8bcbba09274cec61a8dfded88f0` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DATA-002.md` | 6910 | `7844008954ea126c43c206e4100aed405390c16d1a96d23f5e983f503fe77b3a` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DEV-026.md` | 7649 | `4cbdad1fc92c93f5db1a33f035a6091f174fb5a587e668345f4bca0a1ebb08e1` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DEV-029.md` | 6295 | `119cba3e8afd773c289537a321347d966718db0cb5fb268c7af0a19c5edc0b7e` |

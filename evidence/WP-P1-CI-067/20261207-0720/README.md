@@ -1,0 +1,50 @@
+# WP-P1-CI-067 検証記録 (20261207-0720)
+
+## 目的
+
+ADR-0032 の方針(公開ポートは `127.0.0.1` 束縛)を CI で固定し、SEC-14 を「適合」として閉じる。
+
+## 検査の設計
+
+- `docker compose config` は使わない: compose の必須変数(`${VAR:?}`)は `.env` 無しでは解決できず、
+  CI の静的検査(環境変数を用意しない)では失敗する。見たいのは「記述された束縛アドレス」だけである。
+- `ports:` ブロックの `- ...` だけを対象にし、`expose:` は対象外。
+- `${VAR:-default}` はコロンを含むため、先に退避してから区切る。
+
+## 実行結果
+
+```text
+$ npm run check:ports
+OK: 公開ポートはすべて 127.0.0.1 に束縛されています(13 件)
+
+# 束縛を1件外した写し(検査が効くことの確認)
+$ perl -pe '$done || s/127\.0\.0\.1:/0.0.0.0:/ and $done = 1' docker-compose.yml > /tmp/ports-test/bad.yml
+$ node tools/check_compose_ports.mjs /tmp/ports-test/bad.yml
+NG   postgres:21 0.0.0.0:${POSTGRES_PORT:-5433}:5432 はループバックに束縛されていません(束縛: 0.0.0.0)
+1 件の公開ポートが 127.0.0.1 束縛ではありません(ADR-0032)。
+exit=1
+
+$ npx vitest run tests/unit/check-compose-ports.test.ts
+Tests  9 passed (9)
+
+$ npm run check:all
+（7 項目すべて OK）
+```
+
+## 再判定
+
+`WP-P1-CI-065` の SEC-14 判定を「部分適合(要修正)」→「**適合**」に更新した。
+管理ポートはすべてループバックに束縛され、その状態は本WPの検査で固定されている。
+
+## 変更ファイル
+
+- `tools/check_compose_ports.mjs`(新規)
+- `tests/unit/check-compose-ports.test.ts`(新規)
+- `package.json`(`check:ports` / `check:all`)
+- `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-CI-067.md`(新規)
+- `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-CI-065.md`(再判定)
+- 台帳・RTM・MANIFEST
+
+## セキュリティ影響
+
+検査の追加のみ。公開範囲・認可・RLS・監査・Secret は変更していない。
