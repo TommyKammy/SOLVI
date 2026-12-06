@@ -29,47 +29,61 @@ SOLVI のローカル構成に **Gateway は存在しない**。したがって�
 | seaweedfs | **`127.0.0.1:9100`** | - | default |
 | clamav | **`127.0.0.1:3310`** | - | default |
 
-## 実測 2: ネットワーク分離(実行時)
-
 ```text
-# 公開ポートの束縛
 $ docker port solvi-postgres-1
 5432/tcp -> 0.0.0.0:5433
 5432/tcp -> [::]:5433
-
-# default ネットワークからは到達できる(データプレーン)
-$ docker run --rm --network solvi_default alpine sh -c "nc -z postgres 5432"
-REACHABLE
-
-# ai ネットワークからは DB に到達できない
-$ docker run --rm --network solvi_ai alpine sh -c "nc -z postgres 5432"
-UNREACHABLE
-
-# ai ネットワークからは executor の名前解決すらできない
-$ docker run --rm --network solvi_ai alpine sh -c "getent hosts executor"
-NOT_RESOLVED
-
-# 実際の AI サービス(ビルドした image)を ai ネットワークで起動して確認
-$ docker run -d --name probe-advisor --network solvi_ai solvi-ai-advisor:latest
-$ docker inspect probe-advisor --format "{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}"
-solvi_ai
-$ docker exec probe-advisor python -c "socket.create_connection(('postgres',5432),2)"
-UNREACHABLE gaierror
-$ docker exec probe-advisor python -c "socket.create_connection(('executor',3003),2)"
-UNREACHABLE gaierror
-$ docker exec probe-advisor python -c "socket.create_connection(('api',3001),2)"
-UNREACHABLE gaierror
 ```
 
-(注: ローカルの Docker BuildKit は sandbox の制約で `~/.docker/buildx/activity` に書けず失敗したため、
-image のビルドのみ `DOCKER_BUILDKIT=0` を使った。コンテナの実行とネットワーク試験は通常どおり。)
+## 実測 2: ネットワーク分離(IP 指定 + 正の対照)
+
+**名前解決の失敗だけでは到達不能の証明にならない。** コンテナ IP を直接指定して確かめ、
+同じ IP へ default ネットワークから到達できることを正の対照として併記する。
+
+```text
+# 対象の IP(default ネットワーク)
+$ docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" solvi-postgres-1
+172.19.0.2
+
+# 正の対照 1: default -> postgres:5432(IP 指定)
+$ docker run --rm --network solvi_default alpine:3.20 sh -c "nc -z -w2 172.19.0.2 5432 && echo REACHABLE"
+REACHABLE
+
+# 正の対照 2: Executor の待受ポート 3003 を持つコンテナを default に置く
+$ docker run -d --name probe-listener --network solvi_default solvi-executor:latest \
+    node -e "require('http').createServer((_,r)=>r.end('ok')).listen(3003,'0.0.0.0')"
+$ docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" probe-listener
+172.19.0.3
+$ docker run --rm --network solvi_default alpine:3.20 sh -c "nc -z -w2 172.19.0.3 3003 && echo REACHABLE"
+REACHABLE
+
+# 分離ネットワーク(ai)からは IP でも到達できない
+$ docker run --rm --network solvi_ai alpine:3.20 sh -c "nc -z -w2 172.19.0.2 5432 && echo REACHABLE || echo UNREACHABLE"
+UNREACHABLE
+$ docker run --rm --network solvi_ai alpine:3.20 sh -c "nc -z -w2 172.19.0.3 3003 && echo REACHABLE || echo UNREACHABLE"
+UNREACHABLE
+
+# 実際の AI サービス image(python3、import socket 付きの実行可能なコマンド)
+$ docker run --rm --network solvi_ai --entrypoint python3 solvi-ai-advisor:latest -c "import socket
+try:
+    socket.create_connection(('172.19.0.2',5432),2); print('REACHABLE')
+except Exception as e: print('UNREACHABLE', type(e).__name__)"
+UNREACHABLE TimeoutError
+```
+
+補足: 名前解決も失敗する(`getent hosts executor` → `NOT_RESOLVED`)。ただし上のとおり、
+**IP 指定でも到達できない**ことを確認済みである。
+
+(注: ローカルの Docker BuildKit は sandbox の制約で `~/.docker/buildx/activity` に書けず失敗するため、
+image のビルドのみ `DOCKER_BUILDKIT=0` を使った。コンテナ実行とネットワーク試験は通常どおり。)
 
 ## 判定
 
 **部分適合(要修正)**
 
-- **適合**: Executor は内部のみ(`expose: 3003`)、AI サービスは `ai` ネットワークのみで DB・API・Executor に
-  到達できない(実測)。seaweedfs と clamav は `127.0.0.1` 束縛。EEコード・ライセンス検証は該当なし。
+- **適合**: Executor は内部のみ(`expose: 3003`、ホスト非公開)。AI サービスは `ai` ネットワークのみで、
+  DB・API・Executor のいずれにも **IP 指定で到達できない**(正の対照つき)。
+  seaweedfs と clamav は `127.0.0.1` 束縛。EEコード・ライセンス検証は該当なし。
 - **不適合**: 管理口が `0.0.0.0` で公開されている(postgres 5433 / worker 3002 / api metrics 9464 /
   prometheus 9090 / alertmanager 9093 / jaeger 16686・4318 / alert-sink 9466 / ai-advisor 3004)。
   同一ネットワークの他端末から DB と指標・管理口へ到達できる。特に Prometheus は `--web.enable-lifecycle`

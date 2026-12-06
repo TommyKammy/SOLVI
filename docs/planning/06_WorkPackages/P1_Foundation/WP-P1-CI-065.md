@@ -126,8 +126,10 @@ Evidence: `evidence/WP-P1-CI-065/<YYYYMMDD-HHMM>/`
 **適合している点(実測)**:
 
 - `executor` は `expose: 3003` のみで、**ホストへ公開されていない**。
-- `ai-advisor` は `ai` ネットワークのみ。実際の AI サービス image を `ai` ネットワークで起動して確認したところ、
-  `postgres:5432` / `executor:3003` / `api:3001` はすべて **UNREACHABLE(gaierror: 名前解決できない)**
+- `ai-advisor` は `ai` ネットワークのみ。**名前解決の失敗だけでは到達不能の証明にならない**ため、
+  コンテナ IP を直接指定して確かめた。default ネットワークからは同じ IP へ `REACHABLE`(正の対照)、
+  `ai` ネットワークからは **UNREACHABLE**(`nc` は接続不可、実際の AI サービス image は `TimeoutError`)。
+  Executor の待受ポート 3003 を持つコンテナを default に置いた対照でも同じ結果
   (AGENTS §1.3 の「AI から Executor へ到達する経路を作らない」を満たす)。
 - `seaweedfs`(9100)と `clamav`(3310)は **127.0.0.1 束縛**。
 - EEコード・ライセンス検証の実装は無い(該当なし)。
