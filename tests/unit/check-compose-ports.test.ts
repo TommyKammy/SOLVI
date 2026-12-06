@@ -73,6 +73,13 @@ describe('collectPublishedPorts', () => {
     expect(ports[0].entry).toBe('127.0.0.1:5433:5432');
   });
 
+  it('アンカー付きの見出しも unparsed として残す(見落とさない)', () => {
+    const yaml = fixture(['services:', '  pg: &pg', '    ports:', '      - "5433:5432"']);
+    const result = evaluatePorts(collectPublishedPorts(yaml));
+    expect(result.ok).toBe(false);
+    expect(result.violations[0]).toMatchObject({ service: '(unknown)', line: 2 });
+  });
+
   it('解釈できないサービス見出しは unparsed として残す(黙って落とさない)', () => {
     const yaml = fixture([
       'services:',

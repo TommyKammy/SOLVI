@@ -72,13 +72,13 @@ export function collectPublishedPorts(yaml) {
         inPorts = false;
         continue;
       }
-      if (/^[^\s].*:(\s*#.*)?$/.test(trimmed)) {
-        // サービス名として解釈できない見出し。所属不明の公開ポートを黙って落とさない。
-        service = null;
-        inPorts = false;
-        ports.push({ service: '(unknown)', line: i + 1, unparsed: trimmed });
-        continue;
-      }
+      // services: の直下(深さ2)は**必ずサービス見出し**である。
+      // 解釈できない形(アンカー `&name` など)は、所属不明の公開ポートを黙って落とさないよう
+      // **失敗**させる(fail closed)。
+      service = null;
+      inPorts = false;
+      ports.push({ service: '(unknown)', line: i + 1, unparsed: trimmed });
+      continue;
     }
     if (!service) continue;
 
