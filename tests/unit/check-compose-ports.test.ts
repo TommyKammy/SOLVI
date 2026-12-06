@@ -113,6 +113,19 @@ describe('対象外・解釈できないもの', () => {
     expect(result.violations[0]).toMatchObject({ service: 'postgres' });
   });
 
+  it('トップレベルの include があれば通さない', () => {
+    const result = resultOf([
+      'include:',
+      '  - db.yml',
+      'services:',
+      '  api:',
+      '    ports:',
+      '      - "127.0.0.1:3001:3001"',
+    ]);
+    expect(result.ok).toBe(false);
+    expect(result.violations[0].service).toBe('(include)');
+  });
+
   it('YAML として壊れていれば通さない', () => {
     const result = checkComposeText('services: [unclosed');
     expect(result.ok).toBe(false);

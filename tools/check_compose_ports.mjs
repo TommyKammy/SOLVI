@@ -22,6 +22,11 @@ import { parse } from 'yaml';
 export const LOOPBACK = '127.0.0.1';
 
 export function collectPublishedPorts(document) {
+  if (document && typeof document === 'object' && document.include !== undefined) {
+    // トップレベルの include は別ファイルの資源をこのアプリの一部にする。
+    // このファイルからは中身を読めないため、黙って通さず失敗させる。
+    return [{ service: '(include)', unparsed: 'include(外部ファイルは検査できません)' }];
+  }
   const services = document && typeof document === 'object' ? document.services : undefined;
   if (!services || typeof services !== 'object') return [];
 
