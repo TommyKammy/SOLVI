@@ -3,6 +3,11 @@
 # 検査: npm run check:images
 name: solvi
 
+# 公開ポートの方針(SEC-14 / WP-P1-SEC-066):
+# ホストへ出すポートは**すべて 127.0.0.1** に束縛する。0.0.0.0 で出すと、
+# 同一ネットワークの他端末から DB・メトリクス・管理 UI に到達できてしまう。
+# LAN から見せたい場合は docker-compose.override.yml で明示的に上書きする(既定では見せない)。
+
 services:
   postgres:
     image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
@@ -13,7 +18,7 @@ services:
       # 決定的な照合順序。移行・検索の再現性のため固定する。
       POSTGRES_INITDB_ARGS: '--locale-provider=icu --icu-locale=ja-JP --encoding=UTF8'
     ports:
-      - '${POSTGRES_PORT:-5433}:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -70,8 +75,8 @@ services:
       # コンテナ内の名前で署名すると、ブラウザが解決できない。
       S3_PUBLIC_ENDPOINT: http://127.0.0.1:${S3_PORT:-9100}
     ports:
-      - '${API_PORT:-3001}:3001'
-      - '${API_METRICS_PORT:-9464}:9464' # Prometheus スクレイプ
+      - '127.0.0.1:${API_PORT:-3001}:3001'
+      - '127.0.0.1:${API_METRICS_PORT:-9464}:9464' # Prometheus スクレイプ
     volumes:
       - ./services/api:/app/services/api
       - ./packages:/app/packages
@@ -115,7 +120,7 @@ services:
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
     ports:
-      - '${WORKER_PORT:-3002}:3002'
+      - '127.0.0.1:${WORKER_PORT:-3002}:3002'
     volumes:
       - ./services/worker:/app/services/worker
       - ./packages:/app/packages
@@ -180,7 +185,7 @@ services:
       AI_ADVISOR_PORT: '3004'
       SOLVI_ENV: development
     ports:
-      - '${AI_PORT:-3004}:3004'
+      - '127.0.0.1:${AI_PORT:-3004}:3004'
     volumes:
       - ./services/ai-advisor:/app
     networks:
@@ -204,8 +209,8 @@ services:
     environment:
       COLLECTOR_OTLP_ENABLED: 'true'
     ports:
-      - '${JAEGER_UI_PORT:-16686}:16686' # Web UI
-      - '${OTLP_HTTP_PORT:-4318}:4318' # OTLP/HTTP 受信
+      - '127.0.0.1:${JAEGER_UI_PORT:-16686}:16686' # Web UI
+      - '127.0.0.1:${OTLP_HTTP_PORT:-4318}:4318' # OTLP/HTTP 受信
     healthcheck:
       test: ['CMD', 'wget', '--spider', '-q', 'http://127.0.0.1:16686/']
       interval: 5s
@@ -226,13 +231,12 @@ services:
       - '--storage.tsdb.path=/prometheus'
       # ローカル/パイロット規模の保持期間。SLOの月次判定に足りる長さにする。
       - '--storage.tsdb.retention.time=35d'
-      - '--web.enable-lifecycle'
     volumes:
       - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/monitoring/alerts:/etc/prometheus/alerts:ro
       - promdata:/prometheus
     ports:
-      - '${PROMETHEUS_PORT:-9090}:9090'
+      - '127.0.0.1:${PROMETHEUS_PORT:-9090}:9090'
     healthcheck:
       test: ['CMD', 'wget', '--spider', '-q', 'http://127.0.0.1:9090/-/healthy']
       interval: 5s
@@ -248,7 +252,7 @@ services:
       - ./infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanagerdata:/alertmanager
     ports:
-      - '${ALERTMANAGER_PORT:-9093}:9093'
+      - '127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093'
     healthcheck:
       test: ['CMD', 'wget', '--spider', '-q', 'http://127.0.0.1:9093/-/healthy']
       interval: 5s
@@ -287,7 +291,7 @@ services:
       - ./tools:/app/tools:ro
       - alertlog:/var/log/solvi
     ports:
-      - '${ALERT_SINK_PORT:-9466}:9466'
+      - '127.0.0.1:${ALERT_SINK_PORT:-9466}:9466'
 
   # ---------------------------------------------------------------------------
   # ウイルススキャン (WP-P2-SCAN-011 / OQ-011)
@@ -341,7 +345,7 @@ services:
       PORT: 3000
       SESSION_COOKIE_SECURE: 'false'
     ports:
-      - '${WEB_PORT:-3000}:3000'
+      - '127.0.0.1:${WEB_PORT:-3000}:3000'
     volumes:
       - ./apps/web:/app/apps/web
       - ./packages:/app/packages
