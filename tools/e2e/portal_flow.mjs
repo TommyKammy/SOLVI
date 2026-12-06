@@ -223,7 +223,9 @@ check('**ログイン前にログアウトが並ばない**', !anonHeader.includ
 const dualPage = strip(
   await (await fetch(`${WEB}/ops`, { headers: { cookie: dualCookie } })).text(),
 );
-check('**ヘッダに操作中の組織が出る**', dualPage.includes('操作中の組織'));
+// ヘッダは組織を**名前**で示す(「操作中の組織」というラベルは出さない)。
+// 「どこの組織で操作しているかが画面から分かる」ことが要件である。
+check('**ヘッダに操作中の組織が出る**', dualPage.includes('サンプル株式会社'));
 check('兼務者には切り替えリンクが出る', dualPage.includes('組織を切り替える'));
 
 const soloCookie = cookie;

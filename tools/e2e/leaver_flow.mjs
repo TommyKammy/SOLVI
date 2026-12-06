@@ -137,13 +137,27 @@ async function page(path, cookie) {
 const adminWeb = await page('/ops/users', orgAdmin);
 check('管理画面が開く', adminWeb.status === 200, `status=${adminWeb.status}`);
 check('画面に在籍者が並ぶ', adminWeb.html.includes('approver@acme.example.test'));
+// 状態の文言と操作は**選択した在籍者のパネル**に出る(一覧ページには出ない)。
+// 以前は一覧のHTMLだけを見ており、実在する文言を見落としていた。
+const stoppedPanel = await page('/ops/users?selected=' + target.userId, orgAdmin);
 check(
   '**止まっていることが文言で分かる**(色や薄さだけに頼らない)',
-  adminWeb.html.includes('アクセス停止中'),
+  stoppedPanel.html.includes('アクセス停止中'),
+  `status=${stoppedPanel.status}`,
 );
 check(
-  '止める理由の入力欄がある',
-  adminWeb.html.includes('止める理由') || adminWeb.html.includes('戻す理由'),
+  '止める理由/戻す理由の入力欄がある',
+  stoppedPanel.html.includes('戻す理由'),
+  `status=${stoppedPanel.status}`,
+);
+const activeMember = list.items.find((m) => m.status === 'active');
+const activePanel = activeMember
+  ? await page('/ops/users?selected=' + activeMember.userId, orgAdmin)
+  : { status: 0, html: '' };
+check(
+  '止める理由の入力欄がある(有効な在籍者)',
+  activePanel.html.includes('止める理由'),
+  `status=${activePanel.status}`,
 );
 
 const agentWeb = await page('/ops/users', agent);
@@ -179,8 +193,12 @@ check(
   withTemporary.every((m) => m.temporaryRoles.every((t) => typeof t.validUntil === 'string')),
 );
 
-const betaWeb = await page('/ops/users', betaAdmin);
-check('画面にも期限が出る', betaWeb.html.includes('まで'), `status=${betaWeb.status}`);
+// 期限は選択した在籍者のパネルに出る。
+const betaMember = withTemporary[0];
+const betaPanel = betaMember
+  ? await page('/ops/users?selected=' + betaMember.userId, betaAdmin)
+  : { status: 0, html: '' };
+check('画面にも期限が出る', betaPanel.html.includes('まで'), `status=${betaPanel.status}`);
 
 // 期限の無い役割を期限つきとして出さない。
 const permanentOnly = betaList.items.filter((m) => (m.temporaryRoles ?? []).length === 0);
@@ -268,10 +286,16 @@ check(
 );
 
 const createWeb = await page('/ops/users', orgAdmin);
-check('画面に利用者を追加する導線がある', createWeb.html.includes('利用者を追加する'));
+// 一覧に「作成フォームを開く」導線がある(2種類の役割それぞれ)。
+check(
+  '画面に利用者を追加する導線がある',
+  createWeb.html.includes('create=agent') && createWeb.html.includes('create=requester'),
+);
+const createForm = await page('/ops/users?create=agent', orgAdmin);
 check(
   '**資格情報が別手順であることを画面が言う**',
-  createWeb.html.includes('資格情報の設定は別の手順です'),
+  createForm.html.includes('資格情報の設定は別の手順です'),
+  `status=${createForm.status}`,
 );
 
 // 後始末: 作った利用者を止める(消す経路は無い — 履歴を残す設計)
@@ -323,13 +347,16 @@ check(
   afterGrant.items.find((m) => m.userId === requesterUser.userId).roleCodes.includes('auditor'),
 );
 
-// 期限つき
+// 期限つき。**固定日付にしない。** 2026-12-31 を書いていたため、
+// その日を過ぎると API が期限を拒否し、製品が正しくても CI が落ちる状態だった。
+// 実行時点から90日後を使う(表示の確認は「まで」なので日付の値には依存しない)。
+const temporaryUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 r = await call(`/users/${requesterUser.userId}/roles`, orgAdmin, {
   method: 'POST',
   body: JSON.stringify({
     roleCode: 'approver',
     reason: '通し確認: 期限つき',
-    validUntil: '2026-12-31',
+    validUntil: temporaryUntil,
   }),
 });
 check('**期限つきで配れる**(兼務・出向)', r.status === 204, `status=${r.status}`);
@@ -359,11 +386,20 @@ const afterRevoke = (await r.json()).items.find((m) => m.userId === requesterUse
 check('取り消した役割は一覧から消える', !afterRevoke.roleCodes.includes('auditor'));
 check('取り消した期限つきの役割も消える', (afterRevoke.temporaryRoles ?? []).length === 0);
 
-const roleWeb = await page('/ops/users', orgAdmin);
-check('画面に役割を変える導線がある', roleWeb.html.includes('役割を変える'));
+// 役割の操作は選択した在籍者のパネルに出る。
+const rolePanel = await page('/ops/users?selected=' + requesterUser.userId, orgAdmin);
+check('画面に役割を変える導線がある', rolePanel.html.includes('役割を変える'));
+// 「配れない理由」は**API のエラーメッセージ**で、操作した後に画面へ出る。
+// 画面のHTMLだけでは観測できないため、API の応答で文言を確かめる。
+r = await call('/users/' + requesterUser.userId + '/roles', orgAdmin, {
+  method: 'POST',
+  body: JSON.stringify({ roleCode: 'platform_auditor', reason: '通し確認: 理由の文言' }),
+});
+const refusal = r.ok ? {} : await r.json().catch(() => ({}));
 check(
   '**配れない役割の理由が書いてある**(選べないだけでは諦め方が分からない)',
-  roleWeb.html.includes('二重承認'),
+  JSON.stringify(refusal).includes('二重承認'),
+  `status=${r.status}`,
 );
 
 // ---------------------------------------------------------------------------

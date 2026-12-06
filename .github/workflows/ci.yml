@@ -327,12 +327,13 @@ jobs:
         if: failure()
         run: tail -n 80 /tmp/api.log /tmp/web.log || true
 
-  # 通し確認(E2E: WP-P1-CI-062)。
-  # **実測で緑の3本だけ**を実行する。除外は「実行できない理由」を確認したものに限り、
+  # 通し確認(E2E: WP-P1-CI-062 / WP-P1-CI-063)。
+  # **実測で緑の5本**を実行する。除外は「実行できない理由」を確認したものに限り、
   # 理由と再開条件をここに残す(黙って除外しない)。
-  #   - portal / conversation / leaver: `fetch` では見えない**クライアント描画後のUI**を検査している。
-  #     ラベル自体は実装済み(`AppFrame` / `AssessmentForm` / `UserDirectoryForms`)。
-  #     再開条件: ブラウザ駆動の検査へ書き換える後続WP。
+  #   - portal / leaver: CI-063 で検査を実装に合わせて緑にした(選択パネル `?selected=`、
+  #     作成フォーム `?create=`、ヘッダの組織名、二重承認は API の応答文言)。
+  #   - conversation: 「見立て」は AI 支援サービスが返す内容で、サービス未起動では画面に出ない。
+  #     再開条件: AI 支援サービスを CI に追加する。
   #   - attachment: ClamAV + worker のスキャン完了待ちが必要。再開条件: CI に ClamAV を足す。
   #   - knowledge_search: `KNOWLEDGE_UI_RUN_FAILED`(要調査)。
   #   - operations_overview / requester_portal / ticket_queue / user_directory:
@@ -411,11 +412,12 @@ jobs:
           curl -fsS http://127.0.0.1:3001/healthz >/dev/null
           curl -fsS http://127.0.0.1:3000/login >/dev/null
 
-      - name: 通し確認(実測で緑の3本)
-        # 1本でも失敗すればジョブを落とす。順序は依存関係の順(監査→グループ→関連付け)。
+      - name: 通し確認(実測で緑の5本)
+        # 1本でも失敗すればジョブを落とす。
+        # 順序は依存関係の順(監査→グループ→関連付け→ポータル→退職者)。
         run: |
           failed=0
-          for flow in audit_export_flow group_flow relation_flow; do
+          for flow in audit_export_flow group_flow relation_flow portal_flow leaver_flow; do
             echo "::group::$flow"
             node "tools/e2e/$flow.mjs" || failed=1
             echo "::endgroup::"
