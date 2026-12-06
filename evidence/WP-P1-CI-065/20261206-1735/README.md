@@ -46,7 +46,7 @@ $ docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" s
 172.19.0.2
 
 # 正の対照 1: default -> postgres:5432(IP 指定)
-$ docker run --rm --network solvi_default alpine:3.20 sh -c "nc -z -w2 172.19.0.2 5432 && echo REACHABLE"
+$ docker run --rm --network solvi_default alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc sh -c "nc -z -w2 172.19.0.2 5432 && echo REACHABLE"
 REACHABLE
 
 # 正の対照 2: Executor の待受ポート 3003 を持つコンテナを default に置く
@@ -54,13 +54,13 @@ $ docker run -d --name probe-listener --network solvi_default solvi-executor:lat
     node -e "require('http').createServer((_,r)=>r.end('ok')).listen(3003,'0.0.0.0')"
 $ docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}" probe-listener
 172.19.0.3
-$ docker run --rm --network solvi_default alpine:3.20 sh -c "nc -z -w2 172.19.0.3 3003 && echo REACHABLE"
+$ docker run --rm --network solvi_default alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc sh -c "nc -z -w2 172.19.0.3 3003 && echo REACHABLE"
 REACHABLE
 
 # 分離ネットワーク(ai)からは IP でも到達できない
-$ docker run --rm --network solvi_ai alpine:3.20 sh -c "nc -z -w2 172.19.0.2 5432 && echo REACHABLE || echo UNREACHABLE"
+$ docker run --rm --network solvi_ai alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc sh -c "nc -z -w2 172.19.0.2 5432 && echo REACHABLE || echo UNREACHABLE"
 UNREACHABLE
-$ docker run --rm --network solvi_ai alpine:3.20 sh -c "nc -z -w2 172.19.0.3 3003 && echo REACHABLE || echo UNREACHABLE"
+$ docker run --rm --network solvi_ai alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc sh -c "nc -z -w2 172.19.0.3 3003 && echo REACHABLE || echo UNREACHABLE"
 UNREACHABLE
 
 # 実際の AI サービス image(python3、import socket 付きの実行可能なコマンド)
@@ -77,6 +77,17 @@ UNREACHABLE TimeoutError
 (注: ローカルの Docker BuildKit は sandbox の制約で `~/.docker/buildx/activity` に書けず失敗するため、
 image のビルドのみ `DOCKER_BUILDKIT=0` を使った。コンテナ実行とネットワーク試験は通常どおり。)
 
+
+**使用したイメージ(固定)**:
+
+| 用途 | 参照 |
+|---|---|
+| 到達性試験 | `alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc` |
+| Executor の待受対照 | ローカルビルド `solvi-executor:latest`(image ID `52a52711fb08`) |
+| AI サービス | ローカルビルド `solvi-ai-advisor:latest`(image ID `c5980dd3417f`) |
+| PostgreSQL | `postgres:16.6-alpine@sha256:1d04b9ba…`(compose の固定 digest) |
+
+固定 digest で再実行しても結果は同じ(`REACHABLE` ×2 / `UNREACHABLE` ×2)であることを確認済み。
 ## 判定
 
 **部分適合(要修正)**
