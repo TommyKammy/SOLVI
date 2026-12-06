@@ -63,6 +63,8 @@ aliases: ["WP-P1-SEC-066"]
 ## 4. Scope / Allowed Paths
 
 - `docker-compose.yml`
+- `docs/planning/07_ADR/ADR-0032_Local_Stack_Loopback_Only_Ports.md`(新規)
+- `docs/planning/07_ADR/07.0_ADR_Index.md`
 - `docs/planning/06_WorkPackages/06.0_WorkPackage_Register.md`
 - `docs/planning/03_Requirements/03.18_Requirements_Traceability_Matrix.md`
 - `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-SEC-066.md`
@@ -137,5 +139,7 @@ Evidence: `evidence/WP-P1-SEC-066/<YYYYMMDD-HHMM>/`
 `npm run check:all` / `format:check` 成功。
 
 **セキュリティ影響**: 公開範囲を狭める変更。ネットワーク設定の変更のため人間のレビューが必要(§1.16)。
+**レビュー対応**: 公開ポートの方針は信頼境界の決定であり、AGENTS §1.9 により ADR が必要と指摘された。
+`ADR-0032_Local_Stack_Loopback_Only_Ports` を追加し、`07.0_ADR_Index` と compose のコメントから参照した。
 
 **未解決**: なし。

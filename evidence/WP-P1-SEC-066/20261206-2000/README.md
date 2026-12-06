@@ -61,3 +61,7 @@ Prometheus の `--web.enable-lifecycle` は削除した。リポジトリ内に 
 
 公開範囲を狭める変更(0.0.0.0 → 127.0.0.1)。ネットワーク設定の変更のため、AGENTS §1.16 により人間のレビューが必要。
 認可・RLS・監査・Secret は変更していない。
+## レビュー対応
+
+公開ポートの方針は信頼境界の決定のため、`ADR-0032_Local_Stack_Loopback_Only_Ports` を追加した
+(AGENTS §1.9)。`07.0_ADR_Index` と compose のコメントから参照している。
