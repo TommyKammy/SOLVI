@@ -41,7 +41,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | Markdown | 357 |
 | 画像・SVG | 8 |
 | HTML | 2 |
-| 合計サイズ | 8,606,332 bytes |
+| 合計サイズ | 8,606,641 bytes |
 
 ## ファイル一覧
 
@@ -164,7 +164,7 @@ find . -type f ! -path './.git/*' ! -path './.claude/*' ! -name '.DS_Store' ! -n
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-032.md` | 8475 | `d7ec0802de2a5519fe1a904148976632df0259ed20e86680449f32c7eb261d56` |
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-061.md` | 10853 | `06d42b3623cb4d5e90eb4413ffb0b77fa0dc463ddad090000705e947755e2192` |
 | `06_WorkPackages/P1_Foundation/WP-P1-CI-062.md` | 5604 | `505e218fbdf03e54897b22ead85ff63b7f097723c0ae53a8315179b2317b3b70` |
-| `06_WorkPackages/P1_Foundation/WP-P1-CI-063.md` | 7087 | `33a7e63816774152ad4e27c6555226d030dd1630a3ef01627fded5ce7613c70b` |
+| `06_WorkPackages/P1_Foundation/WP-P1-CI-063.md` | 7396 | `f99b39d41d719906156b7752f0377aa7a8d4647fecb44c7e75e70e0b3e625c78` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DATA-002.md` | 6910 | `7844008954ea126c43c206e4100aed405390c16d1a96d23f5e983f503fe77b3a` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DEV-026.md` | 7649 | `4cbdad1fc92c93f5db1a33f035a6091f174fb5a587e668345f4bca0a1ebb08e1` |
 | `06_WorkPackages/P1_Foundation/WP-P1-DEV-029.md` | 6295 | `119cba3e8afd773c289537a321347d966718db0cb5fb268c7af0a19c5edc0b7e` |

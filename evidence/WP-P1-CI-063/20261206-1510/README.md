@@ -92,3 +92,8 @@ npm run dev -w @solvi/web        > /tmp/solvi-br-logs/web.log 2>&1 &
 npx tsx services/worker/src/main.ts > /tmp/solvi-br-logs/worker.log 2>&1 &
 # API_BASE_URL=http://127.0.0.1:3001 を Web に渡す(未設定だと compose の api:3001 を見る)
 ```
+## レビュー対応
+
+期限つき役割の期限が固定値(`2026-12-31`)で、その日以降は API が期限を拒否するため、
+製品が正しくても CI が落ちる状態だった。**実行時点から90日後**(`new Date(Date.now() + 90日).toISOString().slice(0,10)`)
+に変更し、新しいDBで再実行して **57 OK / 0 NG** を確認した。

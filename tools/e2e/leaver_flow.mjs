@@ -347,13 +347,16 @@ check(
   afterGrant.items.find((m) => m.userId === requesterUser.userId).roleCodes.includes('auditor'),
 );
 
-// 期限つき
+// 期限つき。**固定日付にしない。** 2026-12-31 を書いていたため、
+// その日を過ぎると API が期限を拒否し、製品が正しくても CI が落ちる状態だった。
+// 実行時点から90日後を使う(表示の確認は「まで」なので日付の値には依存しない)。
+const temporaryUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 r = await call(`/users/${requesterUser.userId}/roles`, orgAdmin, {
   method: 'POST',
   body: JSON.stringify({
     roleCode: 'approver',
     reason: '通し確認: 期限つき',
-    validUntil: '2026-12-31',
+    validUntil: temporaryUntil,
   }),
 });
 check('**期限つきで配れる**(兼務・出向)', r.status === 204, `status=${r.status}`);
