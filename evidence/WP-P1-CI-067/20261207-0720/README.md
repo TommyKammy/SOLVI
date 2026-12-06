@@ -91,3 +91,22 @@ $ (引用符付きの見出し)             → NG (unknown):2 "q-svc": … / ex
 ```
 
 単体テストは **18**。
+## 方針変更: YAML の解釈を `yaml` に任せる
+
+手書きの部分パーサで次の4種類の取りこぼしが見つかった(いずれも「無い」ことにして通していた)。
+
+1. `ports: # コメント` の末尾コメント
+2. フロー形式 `ports: [...]`
+3. インデントなしの並び / 値が次の行に来る並び
+4. サービス見出しのアンカー `pg: &pg`・引用符付きの見出し・引用符付きのキー `'ports':`
+
+形式を列挙する限り穴が残るため、**`yaml`(devDependency, ISC)で解釈**する方針に変えた。
+解釈できない記述は通さず失敗させる(fail closed)。
+
+```text
+$ node tools/check_compose_ports.mjs        # 実ファイル
+OK: 公開ポートはすべて 127.0.0.1 に束縛されています(13 件)
+
+$ npx vitest run tests/unit/check-compose-ports.test.ts
+Tests  22 passed (22)   # 7つの書き方 × (違反/適合) + 対象外・壊れた YAML
+```

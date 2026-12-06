@@ -53,7 +53,8 @@ aliases: ["WP-P1-CI-067"]
 
 - `tools/check_compose_ports.mjs`(新規)
 - `tests/unit/check-compose-ports.test.ts`(新規)
-- `package.json`(`check:ports` と `check:all` への追加。依存追加は無い)
+- `package.json`(`check:ports` と `check:all` への追加)
+- `package-lock.json`(検査用の `yaml` を追加。§6.1)
 - `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-CI-067.md`(新規)
 - `docs/planning/06_WorkPackages/P1_Foundation/WP-P1-CI-065.md`(判定の再判定のみ)
 - `docs/planning/06_WorkPackages/06.0_WorkPackage_Register.md`
@@ -75,6 +76,18 @@ aliases: ["WP-P1-CI-067"]
 2. `tests/unit/check-compose-ports.test.ts`: パーサと判定の単体テスト(実ファイルが適合であることも含む)。
 3. `package.json`: `check:ports` を追加し、`check:all` に含める(CI の静的検査で自動的に走る)。
 4. `WP-P1-CI-065` の判定を「部分適合(要修正)」→「**適合**」へ再判定する(元の指摘は履歴として残す)。
+
+### 6.1 新規依存の承認事項(AGENTS.md §1.13)
+
+- **追加**: `yaml`(devDependency。CI の静的検査だけで使う)
+- **理由**: 公開ポートの記述を検査するには YAML を正しく解釈する必要がある。手書きの部分パーサでは、
+  引用符付きのキー・アンカー・複数行の並び・フロー形式などを取りこぼし、「無かったこと」にしてしまう
+  (レビューで4種類の取りこぼしが見つかった)。取りこぼしは検査の穴そのものである。
+- **代替案**: (a) `docker compose config` — 必須変数が `.env` 無しでは解決できず、環境変数を用意しない
+  静的検査で使えない。(b) 手書きパーサの拡張 — 取りこぼしの指摘が繰り返され、YAML の全形式を
+  網羅できる保証が無い。いずれも採らない。
+- **ライセンス**: ISC。**メンテナンス**: 活発(eemeli/yaml、依存ゼロ)。
+- **承認**: 2026-12-07、本WPのレビュー対応として追加(PRのマージをもって承認とする)。
 
 ## 7. Acceptance Criteria
 
